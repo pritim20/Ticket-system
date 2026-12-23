@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon, ticket_table %}
+{% block title %}My tickets{% endblock %}
+{% block crumb %}Customer · My tickets{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>My tickets</h1><p>Track every issue you've raised and see the latest status.</p></div>
+  <a class="btn accent" href="{{ url_for('customer_new_ticket') }}">{{ icon('plus') }} Raise a ticket</a>
+</div>
+<div class="chips" style="margin-bottom:14px">
+  {% set cur = request.args.get('status','') %}
+  {% for v,l in [('','All'),('active','Active'),('On Hold','Needs your reply'),('Resolved','Resolved'),('Closed','Closed')] %}
+  <a class="chip {{ 'on' if cur==v }}" href="{{ url_for('customer_tickets', status=v) if v else url_for('customer_tickets') }}">{{ l }}</a>
+  {% endfor %}
+</div>
+<div class="card">
+  <form class="filters" method="get">
+    {% if request.args.get('status') %}<input type="hidden" name="status" value="{{ request.args.status }}">{% endif %}
+    <input type="search" name="q" value="{{ request.args.get('q','') }}" placeholder="Search by ticket ID or subject…">
+    <button class="btn sm">Search</button>
+  </form>
+  {{ ticket_table(rows, 'customer', show_customer=False, empty='No tickets match.') }}
+</div>
+{% endblock %}

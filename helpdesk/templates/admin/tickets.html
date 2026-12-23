@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% from "macros.html" import ticket_table, filters %}
+{% block title %}All tickets{% endblock %}
+{% block crumb %}Admin · All tickets{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ 'Unassigned queue' if request.args.get('unassigned') else 'All customer tickets' }}</h1>
+    <p>{{ rows|length }} ticket{{ 's' if rows|length != 1 }} · sorted by urgency and SLA due time</p></div>
+</div>
+<div class="card">
+  {{ filters(url_for('admin_tickets'), depts, show_unassigned=True) }}
+  {{ ticket_table(rows, 'admin') }}
+</div>
+{% endblock %}

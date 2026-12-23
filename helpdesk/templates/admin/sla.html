@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon, ticket_table %}
+{% block title %}SLA & escalations{% endblock %}
+{% block crumb %}Admin · SLA & escalations{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>SLA, escalation & resolution</h1>
+    <p>Tickets auto-escalate to Level 1 when the SLA is breached and to Level 2 after a further full SLA window.</p></div>
+</div>
+
+<div class="card">
+  <div class="card-h"><h2>SLA policy & compliance</h2></div>
+  <div class="table-wrap"><table class="t">
+    <thead><tr><th>Priority</th><th>Resolve within</th><th>Resolved tickets</th><th>Within SLA</th><th style="width:35%">Compliance</th></tr></thead>
+    <tbody>
+    {% for r in per_priority %}
+      <tr style="cursor:default">
+        <td>{{ r.p }}</td><td>{{ r.hours }} hours</td><td>{{ r.total }}</td><td>{{ r.met }}</td>
+        <td>{% if r.pct is not none %}
+          <div class="bar-row" style="grid-template-columns:1fr 44px"><span class="bar-track"><span class="bar-fill" style="display:block;width:{{ r.pct }}%"></span></span><span class="num">{{ r.pct }}%</span></div>
+        {% else %}<span class="muted small">No data yet</span>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+
+<div class="card mt-16">
+  <div class="card-h"><h2>Breached ({{ breached|length }})</h2><span class="small muted">Past due and not resolved</span></div>
+  {{ ticket_table(breached, 'admin', empty='No breached tickets.') }}
+</div>
+<div class="card mt-16">
+  <div class="card-h"><h2>At risk ({{ risk|length }})</h2><span class="small muted">75%+ of SLA time used</span></div>
+  {{ ticket_table(risk, 'admin', empty='Nothing at risk right now.') }}
+</div>
+<div class="card mt-16">
+  <div class="card-h"><h2>Escalated ({{ escalated|length }})</h2></div>
+  {{ ticket_table(escalated, 'admin', empty='No escalated tickets.') }}
+</div>
+<div class="card mt-16">
+  <div class="card-h"><h2>Recently resolved</h2></div>
+  {{ ticket_table(resolved, 'admin', empty='No resolved tickets yet.') }}
+</div>
+{% endblock %}

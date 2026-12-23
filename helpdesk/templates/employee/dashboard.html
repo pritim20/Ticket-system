@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon, ticket_table, sla_chip, prio %}
+{% block title %}My workspace{% endblock %}
+{% block crumb %}Employee · Dashboard{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Good to see you, {{ user.name.split()[0] }}</h1><p>{{ user.designation or 'Support team' }}</p></div>
+  <a class="btn primary" href="{{ url_for('employee_tickets', status='active') }}">{{ icon('ticket') }} Open my queue</a>
+</div>
+
+<div class="grid g-4">
+  <a class="card stat" href="{{ url_for('employee_tickets', status='Assigned') }}"><div class="label">New / not started</div><div class="value">{{ c.assigned + c.reopened + c.open_ }}</div><div class="hint">Assigned or reopened</div></a>
+  <a class="card stat" href="{{ url_for('employee_tickets', status='In Progress') }}"><div class="label">In progress</div><div class="value">{{ c.progress }}</div><div class="hint">{{ c.hold }} waiting on customer</div></a>
+  <a class="card stat {{ 'alert' if due_soon }}" href="{{ url_for('employee_tickets', sla='breached') }}"><div class="label">Due soon / breached</div><div class="value">{{ due_soon|length }}</div><div class="hint">Needs attention first</div></a>
+  <a class="card stat" href="{{ url_for('employee_tickets', status='Resolved') }}"><div class="label">Resolved this week</div><div class="value">{{ resolved_week }}</div><div class="hint">{{ c.done }} all time</div></a>
+</div>
+
+{% if due_soon %}
+<div class="card mt-16" style="border-color:#f1cdca">
+  <div class="card-h"><h2>Attention needed</h2><span class="small muted">SLA at risk or breached</span></div>
+  <div class="card-b" style="display:flex;flex-direction:column;gap:10px">
+    {% for t in due_soon %}
+    <a class="row between" href="{{ url_for('employee_ticket', ticket_id=t.id) }}" style="padding:8px 0;border-bottom:1px solid var(--line-2)">
+      <div class="row"><span class="mono">{{ t.ticket_no }}</span><span style="font-weight:550">{{ t.title }}</span></div>
+      <div class="row">{{ prio(t.priority) }}{{ sla_chip(t) }}</div>
+    </a>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<div class="card mt-16">
+  <div class="card-h"><h2>My active tickets</h2><a class="link small" href="{{ url_for('employee_tickets') }}">All assigned</a></div>
+  {{ ticket_table(mine, 'employee', show_assignee=False, empty='No active tickets assigned to you.') }}
+</div>
+{% endblock %}

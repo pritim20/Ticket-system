@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon, ticket_header, stepper, issue_details, timeline, dropzone, file_card with context %}
+{% block title %}{{ t.ticket_no }}{% endblock %}
+{% block crumb %}<a href="{{ url_for('customer_tickets') }}">My tickets</a> / {{ t.ticket_no }}{% endblock %}
+{% block content %}
+<div class="split">
+  <div class="stack">
+    <div class="card">
+      {{ ticket_header(t) }}
+      {{ stepper(t.status) }}
+    </div>
+
+    {% if t.status == 'Resolved' %}
+    <div class="card" style="border-color:#cfe8da">
+      <div class="card-h"><h2>Is your problem solved?</h2></div>
+      <div class="card-b">
+        <p class="ink2">Our team marked this ticket as resolved. Please confirm, or reopen it if the issue continues.</p>
+        <div class="grid g-2 mt-16">
+          <form method="post">
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="action" value="close">
+            <label class="l">Rate our support</label>
+            <div class="stars">{% for i in range(5, 0, -1) %}<input type="radio" id="r{{ i }}" name="rating" value="{{ i }}"><label for="r{{ i }}">★</label>{% endfor %}</div>
+            <input type="text" name="feedback" placeholder="Feedback (optional)" class="mt-8">
+            <button class="btn primary mt-12">{{ icon('check') }} Yes, close ticket</button>
+          </form>
+          <form method="post">
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="action" value="reopen">
+            <label class="l">Still facing the issue?</label>
+            <textarea name="reason" rows="3" placeholder="Tell us what's still wrong"></textarea>
+            <button class="btn mt-12">Reopen ticket</button>
+          </form>
+        </div>
+      </div>
+    </div>
+    {% elif t.status == 'On Hold' %}
+    <div class="flash" style="border-color:#f2e3c3;background:#fffbf2">Our team is waiting for your reply. Please respond below so we can continue.</div>
+    {% endif %}
+
+    <div class="card">
+      <div class="card-h"><h2>Issue</h2></div>
+      <div class="card-b">{{ issue_details(t) }}</div>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><h2>Updates</h2><span class="small muted">{{ updates|length }} events</span></div>
+      <div class="card-b">{{ timeline(updates, by_update, 'customer') }}</div>
+      {% if t.status != 'Closed' %}
+      <form method="post" enctype="multipart/form-data" class="card-b" style="border-top:1px solid var(--line-2)">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="action" value="comment">
+        <label class="l">Add a reply or more information</label>
+        <textarea name="message" rows="3" placeholder="Write a message to the support team…"></textarea>
+        <div class="mt-12">{{ dropzone('Add more screenshots', compact=True) }}</div>
+        <div class="row mt-12" style="justify-content:flex-end"><button class="btn primary">{{ icon('msg') }} Send</button></div>
+      </form>
+      {% else %}
+      <div class="card-b small muted" style="border-top:1px solid var(--line-2)">This ticket is closed.
+        <form method="post" style="display:inline">
+          <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="action" value="reopen">
+          <button class="btn sm ghost">Reopen</button>
+        </form></div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="stack">
+    <div class="card">
+      <div class="card-h"><h2>Ticket info</h2></div>
+      <div class="card-b">
+        <dl class="dl">
+          <dt>Ticket ID</dt><dd class="mono">{{ t.ticket_no }}</dd>
+          <dt>Status</dt><dd>{{ t.status }}</dd>
+          <dt>Priority</dt><dd>{{ t.priority }}</dd>
+          <dt>Team</dt><dd>{{ t.dept_name or 'Being reviewed' }}</dd>
+          <dt>Handled by</dt><dd>{{ t.assignee_name.split()[0] if t.assignee_name else 'Not yet assigned' }}</dd>
+          <dt>Raised</dt><dd>{{ fmt(t.created_at) }}</dd>
+          <dt>Target fix by</dt><dd>{{ fmt(t.due_at) }}</dd>
+          {% if t.resolved_at %}<dt>Resolved</dt><dd>{{ fmt(t.resolved_at) }}</dd>{% endif %}
+          {% if t.rating %}<dt>Your rating</dt><dd>{{ '★' * t.rating }}</dd>{% endif %}
+        </dl>
+        {% set s = sla_info(t) %}
+        <div class="slabar {{ s.state }}"><span style="width:{{ s.pct }}%"></span></div>
+        <div class="small muted mt-8">{{ s.label }}</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-h"><h2>Attachments</h2><span class="small muted">{{ files|length }}</span></div>
+      <div class="card-b">
+        {% if files %}<div class="files" style="grid-template-columns:repeat(2,1fr)">{% for f in files %}{{ file_card(f) }}{% endfor %}</div>
+        {% else %}<p class="small muted">No attachments.</p>{% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

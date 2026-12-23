@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon, ticket_header, stepper, issue_details, timeline, dropzone, file_card with context %}
+{% block title %}{{ t.ticket_no }}{% endblock %}
+{% block crumb %}<a href="{{ url_for('admin_tickets') }}">All tickets</a> / {{ t.ticket_no }}{% endblock %}
+{% block content %}
+<div class="split" style="grid-template-columns:minmax(0,1fr) 360px">
+  <div class="stack">
+    <div class="card">{{ ticket_header(t, show_esc=True) }}{{ stepper(t.status) }}</div>
+
+    <div class="card" data-tabs>
+      <div class="tabs">
+        <button class="tab on" data-pane="p-issue" type="button">Issue & evidence</button>
+        <button class="tab" data-pane="p-activity" type="button">Activity ({{ updates|length }})</button>
+      </div>
+      <div class="pane on" id="p-issue">
+        {{ issue_details(t) }}
+        <div class="section-t mt-24">Attachments ({{ files|length }})</div>
+        {% if files %}<div class="files">{% for f in files %}{{ file_card(f, True) }}{% endfor %}</div>
+        {% else %}<p class="small muted">The customer did not attach any files.</p>{% endif %}
+      </div>
+      <div class="pane" id="p-activity">{{ timeline(updates, by_update, 'admin') }}</div>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><h2>Reply or add note</h2></div>
+      <form method="post" enctype="multipart/form-data" class="card-b">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="action" value="reply">
+        <textarea name="message" rows="3" placeholder="Message to customer, or an internal note for the team…" required></textarea>
+        <div class="mt-12">{{ dropzone('Attach files', compact=True) }}</div>
+        <div class="row between mt-12">
+          <label class="check"><input type="checkbox" name="internal" value="1"> Internal note (hidden from customer)</label>
+          <button class="btn primary">{{ icon('msg') }} Post</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="stack">
+    <div class="card">
+      <div class="card-h"><h2>Assign</h2>{% if not t.assigned_to %}<span class="tag">Unassigned</span>{% endif %}</div>
+      <form method="post" class="card-b">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="action" value="assign">
+        <div class="field"><label class="l req">Department</label>
+          <select name="department_id" id="assign-dept" required>
+            <option value="">Select department…</option>
+            {% for d in depts %}<option value="{{ d.id }}" {{ 'selected' if t.department_id==d.id }}>{{ d.name }}</option>{% endfor %}
+          </select>
+          {% if t.dept_name and not t.assigned_to %}<div class="help">Suggested from category “{{ t.category }}”.</div>{% endif %}
+        </div>
+        <div class="field"><label class="l req">Employee</label>
+          <select name="employee_id" id="assign-emp" required>
+            <option value="">Select employee…</option>
+            {% for e in employees %}<option value="{{ e.id }}" data-dept="{{ e.department_id }}" {{ 'selected' if t.assigned_to==e.id }}>{{ e.name }} · {{ e.load }} active</option>{% endfor %}
+          </select></div>
+        <div class="field"><label class="l">Note for assignee</label><input type="text" name="note" placeholder="Optional instructions"></div>
+        <button class="btn accent block">{{ icon('user-check') }} {{ 'Reassign' if t.assigned_to else 'Assign ticket' }}</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><h2>SLA & escalation</h2></div>
+      <div class="card-b">
+        {% set s = sla_info(t) %}
+        <dl class="dl">
+          <dt>SLA target</dt><dd>{{ SLA_HOURS[t.priority] }}h ({{ t.priority }})</dd>
+          <dt>Due</dt><dd>{{ fmt(t.due_at) }}</dd>
+          <dt>First response</dt><dd>{{ fmt(t.first_response_at) }}</dd>
+          <dt>Escalation</dt><dd>{{ 'Level ' ~ t.escalation_level if t.escalation_level else 'None' }}</dd>
+        </dl>
+        <div class="slabar {{ s.state }}"><span style="width:{{ s.pct }}%"></span></div>
+        <div class="small mt-8"><span class="sla {{ s.state }}">{{ s.label }}</span></div>
+
+        <form method="post" class="row mt-16">
+          <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="action" value="priority">
+          <select name="priority">{% for p in PRIORITIES %}<option {{ 'selected' if t.priority==p }}>{{ p }}</option>{% endfor %}</select>
+          <button class="btn sm">Set priority</button>
+        </form>
+        {% if t.status not in ('Resolved','Closed') %}
+        <form method="post" class="mt-12" data-confirm="Escalate this ticket to the next level?">
+          <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="action" value="escalate">
+          <input type="text" name="reason" placeholder="Reason for escalation">
+          <button class="btn sm danger mt-8">{{ icon('arrow-up') }} Escalate to L{{ (t.escalation_level or 0) + 1 }}</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><h2>Status & resolution</h2></div>
+      <form method="post" class="card-b row">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="action" value="status">
+        <select name="status">{% for s in STATUSES %}<option {{ 'selected' if t.status==s }}>{{ s }}</option>{% endfor %}</select>
+        <button class="btn sm">Update</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><h2>Customer</h2></div>
+      <div class="card-b">
+        <dl class="dl">
+          <dt>Name</dt><dd>{{ t.customer_name }}</dd>
+          <dt>Email</dt><dd>{{ t.customer_email }}</dd>
+          {% if t.customer_phone %}<dt>Phone</dt><dd>{{ t.customer_phone }}</dd>{% endif %}
+          {% if t.customer_company %}<dt>Company</dt><dd>{{ t.customer_company }}</dd>{% endif %}
+          {% if t.rating %}<dt>Rating</dt><dd>{{ '★' * t.rating }}{% if t.feedback %} · {{ t.feedback }}{% endif %}</dd>{% endif %}
+        </dl>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

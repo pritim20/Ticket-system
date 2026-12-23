@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} sign in{% endblock %}
+{% block body %}
+{% set copy = {
+  'customer': ('Facing a problem? Raise a ticket and we will take it from there.', 'Describe the issue, attach screenshots, and receive a unique ticket ID you can track at any time.',
+               [('1','Raise a ticket with screenshots'),('2','Receive your ticket ID'),('3','Track updates from our team'),('4','Confirm the fix & close')]),
+  'admin': ('Every ticket, routed to the right team, on time.', 'Review incoming issues, assign departments and engineers, and keep every ticket inside its SLA.',
+            [('1','Review issue & evidence'),('2','Assign department & employee'),('3','Monitor SLA & escalations'),('4','Verify resolution')]),
+  'employee': ('Your queue, your evidence, your fixes.', 'Open assigned tickets, investigate with the customer\'s screenshots, and resolve with clear notes.',
+               [('1','Open an assigned ticket'),('2','Check evidence & investigate'),('3','Fix & update status'),('4','Notify the customer')]),
+}[role] %}
+<div class="auth">
+  <div class="auth-side">
+    <div class="brand" style="padding:0"><div class="brand-mark">H</div><div><div class="brand-name">HelpDesk Pro</div><div class="brand-sub" style="color:#8b8b94">{{ title }}</div></div></div>
+    <div>
+      <h2>{{ copy[0] }}</h2>
+      <p class="lead">{{ copy[1] }}</p>
+      <div class="flow">{% for n, s in copy[2] %}<div><b>{{ n }}</b>{{ s }}</div>{% endfor %}</div>
+    </div>
+    <div class="small" style="color:#6b6b75">© HelpDesk Pro</div>
+  </div>
+  <div class="auth-main">
+    <div class="auth-card">
+      <h1>Sign in</h1>
+      <p class="sub">{{ title }}</p>
+      {% with msgs = get_flashed_messages(with_categories=true) %}
+        {% if msgs %}<div class="flashes">{% for cat, m in msgs %}<div class="flash {{ cat }}">{{ m }}</div>{% endfor %}</div>{% endif %}
+      {% endwith %}
+      <form method="post">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <div class="field"><label class="l" for="email">Email</label><input id="email" type="email" name="email" required autofocus></div>
+        <div class="field"><label class="l" for="password">Password</label><input id="password" type="password" name="password" required></div>
+        <button class="btn primary block" style="height:40px">Sign in</button>
+      </form>
+      {% if role == 'customer' %}<p class="small muted mt-16">New here? <a class="link" href="{{ url_for('register') }}">Create a customer account</a></p>{% endif %}
+      <div class="demo">
+        <b>Demo login</b><br>
+        {% if role == 'customer' %}customer@demo.com · cust123
+        {% elif role == 'admin' %}admin@helpdesk.com · admin123
+        {% else %}rahul@helpdesk.com · emp123 <span class="muted">(also priya, amit, sneha, karan, neha)</span>{% endif %}
+      </div>
+      <div class="portal-switch">Other portals:
+        {% if role != 'customer' %}<a href="{{ url_for('customer_login') }}">Customer</a>{% endif %}
+        {% if role != 'admin' %}<a href="{{ url_for('admin_login') }}">Admin</a>{% endif %}
+        {% if role != 'employee' %}<a href="{{ url_for('employee_login') }}">Employee</a>{% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

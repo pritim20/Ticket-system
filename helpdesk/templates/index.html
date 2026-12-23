@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon %}
+{% block title %}Welcome{% endblock %}
+{% block body %}
+<div class="landing">
+  <div class="brand" style="padding:0 0 48px"><div class="brand-mark">H</div><div class="brand-name">HelpDesk Pro</div></div>
+  <div class="hero">
+    <h1>Report a problem. Get a token. Track it until it's fixed.</h1>
+    <p>Customers raise tickets with screenshots, admins route them to the right team under an SLA, and engineers resolve and notify — all in one place.</p>
+  </div>
+  <div class="portals">
+    <a class="card portal" href="{{ url_for('customer_login') }}">
+      <div class="pi">{{ icon('msg') }}</div><h3>Customer portal</h3>
+      <ul><li>Raise a ticket with screenshots</li><li>Get a ticket ID instantly</li><li>Track status & company updates</li></ul>
+      <span class="go">Sign in or register →</span>
+    </a>
+    <a class="card portal" href="{{ url_for('admin_login') }}">
+      <div class="pi">{{ icon('shield') }}</div><h3>Admin console</h3>
+      <ul><li>Review every ticket & evidence</li><li>Assign department & employee</li><li>Monitor SLA, escalate, resolve</li></ul>
+      <span class="go">Admin sign in →</span>
+    </a>
+    <a class="card portal" href="{{ url_for('employee_login') }}">
+      <div class="pi">{{ icon('wrench') }}</div><h3>Employee workspace</h3>
+      <ul><li>See tickets assigned to you</li><li>Investigate with attached evidence</li><li>Resolve & notify the customer</li></ul>
+      <span class="go">Employee sign in →</span>
+    </a>
+  </div>
+  <div class="lifecycle">
+    <b style="color:var(--ink)">Ticket lifecycle</b>
+    <span>Open</span>→<span>Assigned</span>→<span>In Progress</span>→<span>On Hold <i class="muted">(optional)</i></span>→<span>Resolved</span>→<span>Closed</span>
+  </div>
+</div>
+{% endblock %}

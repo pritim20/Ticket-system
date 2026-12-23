@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon, ticket_header, stepper, issue_details, timeline, dropzone, file_card, status_badge with context %}
+{% block title %}{{ t.ticket_no }}{% endblock %}
+{% block crumb %}<a href="{{ url_for('employee_tickets', status='active') }}">Assigned to me</a> / {{ t.ticket_no }}{% endblock %}
+{% block content %}
+<div class="split" style="grid-template-columns:minmax(0,1fr) 360px">
+  <div class="stack">
+    <div class="card">{{ ticket_header(t, show_esc=True) }}{{ stepper(t.status) }}</div>
+
+    {% if t.status in ('Assigned','Open','Reopened','On Hold') %}
+    <div class="card"><div class="card-b row between">
+      <div><b>{{ 'Customer replied? Resume work' if t.status=='On Hold' else 'Ready to investigate?' }}</b>
+        <div class="small muted">Starting work notifies the customer that an engineer is on it.</div></div>
+      <form method="post"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="action" value="start">
+        <button class="btn accent">{{ icon('play') }} Start working</button></form>
+    </div></div>
+    {% endif %}
+
+    <div class="card">
+      <div class="card-h"><h2>Evidence</h2><span class="small muted">{{ files|length }} file{{ 's' if files|length != 1 }}</span></div>
+      <div class="card-b">
+        {{ issue_details(t) }}
+        <div class="section-t mt-24">Screenshots & attachments</div>
+        {% if files %}<div class="files">{% for f in files %}{{ file_card(f, True) }}{% endfor %}</div>
+        {% else %}<p class="small muted">No attachments. Ask the customer for screenshots if needed.</p>{% endif %}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><h2>Activity</h2></div>
+      <div class="card-b">{{ timeline(updates, by_update, 'employee') }}</div>
+    </div>
+  </div>
+
+  <div class="stack">
+    {% if t.status not in ('Resolved','Closed') %}
+    <div class="card" data-tabs>
+      <div class="tabs">
+        <button class="tab on" type="button" data-pane="a-note">Investigate</button>
+        <button class="tab" type="button" data-pane="a-notify">Notify customer</button>
+        <button class="tab" type="button" data-pane="a-resolve">Resolve</button>
+      </div>
+      <form method="post" enctype="multipart/form-data" class="pane on" id="a-note">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="action" value="note">
+        <label class="l">Investigation note <span class="internal-tag">Internal</span></label>
+        <textarea name="message" rows="4" placeholder="Logs checked, findings, hypotheses…" required></textarea>
+        <div class="mt-12">{{ dropzone('Attach logs / screenshots', compact=True) }}</div>
+        <button class="btn primary block mt-12">{{ icon('note') }} Save note</button>
+      </form>
+      <form method="post" enctype="multipart/form-data" class="pane" id="a-notify">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="action" value="notify">
+        <label class="l">Message to customer</label>
+        <textarea name="message" rows="4" placeholder="Status update, or ask for more details…" required></textarea>
+        <div class="mt-12">{{ dropzone('Attach files', compact=True) }}</div>
+        <label class="check mt-12"><input type="checkbox" name="hold" value="1"> Waiting for customer reply (set On Hold)</label>
+        <button class="btn primary block mt-12">{{ icon('msg') }} Send update</button>
+      </form>
+      <form method="post" enctype="multipart/form-data" class="pane" id="a-resolve">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="action" value="resolve">
+        <div class="field"><label class="l">Root cause</label>
+          <input type="text" name="root_cause" placeholder="e.g. Payment gateway timeout"></div>
+        <div class="field"><label class="l req">Resolution details</label>
+          <textarea name="resolution" rows="4" placeholder="What was fixed and what the customer should do now" required></textarea></div>
+        {{ dropzone('Proof of fix (optional)', compact=True) }}
+        <label class="check mt-12"><input type="checkbox" name="notify" value="1" checked> Notify customer</label>
+        <button class="btn accent block mt-12">{{ icon('check') }} Mark as resolved</button>
+      </form>
+    </div>
+    {% else %}
+    <div class="card"><div class="card-b">
+      <b>{{ 'Resolved — waiting for customer confirmation' if t.status=='Resolved' else 'Closed by customer' }}</b>
+      <div class="small muted mt-8">The customer can confirm & close, or reopen it. {% if t.rating %}Rating: {{ '★' * t.rating }}{% endif %}</div>
+    </div></div>
+    {% endif %}
+
+    <div class="card">
+      <div class="card-h"><h2>SLA</h2></div>
+      <div class="card-b">
+        {% set s = sla_info(t) %}
+        <dl class="dl">
+          <dt>Target</dt><dd>{{ SLA_HOURS[t.priority] }}h · {{ t.priority }}</dd>
+          <dt>Due</dt><dd>{{ fmt(t.due_at) }}</dd>
+          <dt>Assigned</dt><dd>{{ fmt(t.assigned_at) }}</dd>
+          <dt>Department</dt><dd>{{ t.dept_name or '—' }}</dd>
+        </dl>
+        <div class="slabar {{ s.state }}"><span style="width:{{ s.pct }}%"></span></div>
+        <div class="small mt-8"><span class="sla {{ s.state }}">{{ s.label }}</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><h2>Customer</h2></div>
+      <div class="card-b">
+        <dl class="dl">
+          <dt>Name</dt><dd>{{ t.customer_name }}</dd>
+          <dt>Email</dt><dd>{{ t.customer_email }}</dd>
+          {% if t.customer_phone %}<dt>Phone</dt><dd>{{ t.customer_phone }}</dd>{% endif %}
+          {% if t.customer_company %}<dt>Company</dt><dd>{{ t.customer_company }}</dd>{% endif %}
+        </dl>
+        {% if history %}
+        <div class="section-t mt-16">Previous tickets</div>
+        {% for h in history %}<div class="row between small" style="padding:5px 0"><span class="mono">{{ h.ticket_no }}</span>{{ status_badge(h.status) }}</div>{% endfor %}
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

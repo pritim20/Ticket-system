@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon, ticket_table %}
+{% block title %}Dashboard{% endblock %}
+{% block crumb %}Customer · Dashboard{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Hello, {{ user.name.split()[0] }}</h1><p>Here's where your support requests stand.</p></div>
+  <a class="btn accent" href="{{ url_for('customer_new_ticket') }}">{{ icon('plus') }} Raise a ticket</a>
+</div>
+
+<div class="grid g-4">
+  <a class="card stat" href="{{ url_for('customer_tickets') }}"><div class="label">Total tickets</div><div class="value">{{ c.total }}</div><div class="hint">All time</div></a>
+  <a class="card stat" href="{{ url_for('customer_tickets', status='Open') }}"><div class="label">Awaiting assignment</div><div class="value">{{ c.open_ + c.reopened }}</div><div class="hint">Open or reopened</div></a>
+  <a class="card stat" href="{{ url_for('customer_tickets', status='active') }}"><div class="label">Being worked on</div><div class="value">{{ c.assigned + c.progress + c.hold }}</div><div class="hint">{{ c.hold }} waiting for your reply</div></a>
+  <a class="card stat" href="{{ url_for('customer_tickets', status='Resolved') }}"><div class="label">Resolved</div><div class="value">{{ c.done }}</div><div class="hint">Resolved or closed</div></a>
+</div>
+
+<div class="split mt-24">
+  <div class="card">
+    <div class="card-h"><h2>Recent tickets</h2><a class="link small" href="{{ url_for('customer_tickets') }}">View all</a></div>
+    <div class="card-b tight">{{ ticket_table(recent, 'customer', show_customer=False, empty="You haven't raised any tickets yet.") }}</div>
+  </div>
+  <div class="stack">
+    <div class="card">
+      <div class="card-h"><h2>Track a ticket</h2></div>
+      <div class="card-b">
+        <form action="{{ url_for('customer_track') }}" class="row">
+          <input type="search" name="ticket_no" placeholder="TKT-2026-00001" required>
+          <button class="btn primary">{{ icon('search') }}</button>
+        </form>
+        <p class="help">Enter the ticket ID you received when you raised the issue.</p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-h"><h2>Latest from our team</h2></div>
+      <div class="card-b">
+        {% for u in updates %}
+        <a href="{{ url_for('customer_ticket', ticket_no=u.ticket_no) }}" style="display:block;padding:0 0 12px;margin-bottom:12px;border-bottom:1px solid var(--line-2)">
+          <div class="small muted"><span class="mono">{{ u.ticket_no }}</span> · {{ ago(u.created_at) }}</div>
+          <div class="small mt-8" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">{{ u.message }}</div>
+        </a>
+        {% else %}<p class="small muted">Updates from our support team will appear here.</p>{% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

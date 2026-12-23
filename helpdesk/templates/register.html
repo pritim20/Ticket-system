@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Create account{% endblock %}
+{% block body %}
+<div class="auth">
+  <div class="auth-side">
+    <div class="brand" style="padding:0"><div class="brand-mark">H</div><div><div class="brand-name">HelpDesk Pro</div><div class="brand-sub" style="color:#8b8b94">Customer Portal</div></div></div>
+    <div><h2>One account for every issue you report.</h2>
+      <p class="lead">Track all your tickets, see updates from our team, and get notified the moment your problem is solved.</p></div>
+    <div class="small" style="color:#6b6b75">© HelpDesk Pro</div>
+  </div>
+  <div class="auth-main">
+    <div class="auth-card">
+      <h1>Create account</h1>
+      <p class="sub">Customer Portal</p>
+      {% with msgs = get_flashed_messages(with_categories=true) %}
+        {% if msgs %}<div class="flashes">{% for cat, m in msgs %}<div class="flash {{ cat }}">{{ m }}</div>{% endfor %}</div>{% endif %}
+      {% endwith %}
+      <form method="post">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <div class="field"><label class="l req">Full name</label><input type="text" name="name" value="{{ request.form.name }}" required></div>
+        <div class="field"><label class="l req">Email</label><input type="email" name="email" value="{{ request.form.email }}" required></div>
+        <div class="grid g-2" style="gap:12px">
+          <div class="field"><label class="l">Phone</label><input type="tel" name="phone" value="{{ request.form.phone }}"></div>
+          <div class="field"><label class="l">Company</label><input type="text" name="company" value="{{ request.form.company }}"></div>
+        </div>
+        <div class="field"><label class="l req">Password</label><input type="password" name="password" minlength="6" required><div class="help">At least 6 characters.</div></div>
+        <button class="btn primary block" style="height:40px">Create account</button>
+      </form>
+      <p class="small muted mt-16">Already registered? <a class="link" href="{{ url_for('customer_login') }}">Sign in</a></p>
+    </div>
+  </div>
+</div>
+{% endblock %}

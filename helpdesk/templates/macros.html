@@ -1,0 +1,221 @@
+{# ---------- Icons (stroke icons, 24px grid) ---------- #}
+{% macro icon(name) -%}
+{%- set p = {
+  'home': '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
+  'plus': '<path d="M12 5v14M5 12h14"/>',
+  'list': '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+  'ticket': '<path d="M3 8a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4z"/><path d="M13 6v2M13 11v2M13 16v2"/>',
+  'bell': '<path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+  'clock': '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  'users': '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
+  'logout': '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
+  'upload': '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>',
+  'camera': '<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/>',
+  'monitor': '<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/>',
+  'check': '<path d="M20 6 9 17l-5-5"/>',
+  'copy': '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+  'msg': '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+  'alert': '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/>',
+  'arrow-up': '<path d="m5 12 7-7 7 7M12 19V5"/>',
+  'user-check': '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m16 11 2 2 4-4"/>',
+  'shield': '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/>',
+  'wrench': '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94z"/>',
+  'search': '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+  'file': '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/>',
+  'inbox': '<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11"/>',
+  'gauge': '<path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/>',
+  'play': '<path d="m6 3 14 9-14 9z"/>',
+  'note': '<path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+} -%}
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{{ p.get(name, '')|safe }}</svg>
+{%- endmacro %}
+
+{% macro status_badge(s) -%}
+<span class="badge s-{{ s|lower|replace(' ', '-') }}">{{ s }}</span>
+{%- endmacro %}
+
+{% macro prio(p) -%}
+<span class="prio p-{{ p|lower }}"><i><b></b><b></b><b></b></i>{{ p }}</span>
+{%- endmacro %}
+
+{% macro sla_chip(t) -%}
+{%- set s = sla_info(t) -%}
+<span class="sla {{ s.state }}" title="Due {{ fmt(t.due_at) }}">{{ s.label }}</span>
+{%- endmacro %}
+
+{% macro initials(name) -%}{{ (name or '?').split()|map('first')|join('')|upper|truncate(2, True, '') }}{%- endmacro %}
+
+{# ---------- Ticket table ---------- #}
+{% macro ticket_table(rows, role, show_customer=True, show_assignee=True, empty='No tickets found.') %}
+{% if rows %}
+<div class="table-wrap"><table class="t">
+  <thead><tr>
+    <th>Ticket ID</th><th>Subject</th>
+    {% if show_customer %}<th>Customer</th>{% endif %}
+    <th>Priority</th><th>Status</th>
+    {% if show_assignee %}<th>Department / Owner</th>{% endif %}
+    <th>SLA</th><th>Updated</th>
+  </tr></thead>
+  <tbody>
+  {% for t in rows %}
+    {% set href = url_for('customer_ticket', ticket_no=t.ticket_no) if role == 'customer' else url_for(role ~ '_ticket', ticket_id=t.id) %}
+    <tr data-href="{{ href }}">
+      <td class="nowrap"><a class="mono" href="{{ href }}">{{ t.ticket_no }}</a>{% if t.escalation_level and role != 'customer' %} <span class="esc">L{{ t.escalation_level }}</span>{% endif %}</td>
+      <td class="title-cell"><div class="ttl">{{ t.title }}</div><div class="small muted">{{ t.category }}</div></td>
+      {% if show_customer %}<td class="nowrap">{{ t.customer_name }}</td>{% endif %}
+      <td>{{ prio(t.priority) }}</td>
+      <td>{{ status_badge(t.status) }}</td>
+      {% if show_assignee %}<td class="small"><div>{{ t.dept_name or '—' }}</div><div class="muted">{{ t.assignee_name or 'Unassigned' }}</div></td>{% endif %}
+      <td>{{ sla_chip(t) }}</td>
+      <td class="small muted nowrap">{{ ago(t.updated_at) }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% else %}
+<div class="empty">{{ icon('inbox') }}<div>{{ empty }}</div></div>
+{% endif %}
+{% endmacro %}
+
+{# ---------- Filters ---------- #}
+{% macro filters(action, depts=None, show_unassigned=False) %}
+<form class="filters" method="get" action="{{ action }}">
+  <input type="search" name="q" value="{{ request.args.get('q','') }}" placeholder="Search ID, subject, customer…">
+  <select name="status" onchange="this.form.submit()">
+    <option value="">All statuses</option>
+    <option value="active" {{ 'selected' if request.args.get('status')=='active' }}>Active only</option>
+    {% for s in STATUSES %}<option {{ 'selected' if request.args.get('status')==s }}>{{ s }}</option>{% endfor %}
+  </select>
+  <select name="priority" onchange="this.form.submit()">
+    <option value="">All priorities</option>
+    {% for p in PRIORITIES %}<option {{ 'selected' if request.args.get('priority')==p }}>{{ p }}</option>{% endfor %}
+  </select>
+  {% if depts %}
+  <select name="dept" onchange="this.form.submit()">
+    <option value="">All departments</option>
+    {% for d in depts %}<option value="{{ d.id }}" {{ 'selected' if request.args.get('dept')==d.id|string }}>{{ d.name }}</option>{% endfor %}
+  </select>
+  {% endif %}
+  <select name="sla" onchange="this.form.submit()">
+    <option value="">Any SLA</option>
+    {% for v,l in [('ok','On track'),('risk','At risk'),('breached','Breached'),('met','Met'),('missed','Missed')] %}
+    <option value="{{ v }}" {{ 'selected' if request.args.get('sla')==v }}>{{ l }}</option>{% endfor %}
+  </select>
+  {% if show_unassigned %}
+  <label class="check"><input type="checkbox" name="unassigned" value="1" onchange="this.form.submit()" {{ 'checked' if request.args.get('unassigned') }}> Unassigned</label>
+  {% endif %}
+  <button class="btn sm" type="submit">Apply</button>
+  {% if request.args %}<a class="btn sm ghost" href="{{ action }}">Clear</a>{% endif %}
+</form>
+{% endmacro %}
+
+{# ---------- Dropzone with screenshot capture ---------- #}
+{% macro dropzone(label='Attach screenshots or files', compact=False) %}
+<div>
+  <div class="dropzone" {% if compact %}style="padding:14px"{% endif %}>
+    <input type="file" name="attachments" multiple hidden
+           accept="image/*,.pdf,.txt,.log,.csv,.doc,.docx,.xls,.xlsx,.zip,.mp4,.webm,.mov">
+    {% if not compact %}<div class="dz-icon">{{ icon('upload') }}</div>{% endif %}
+    <div class="dz-title">{{ label }}</div>
+    <div class="small muted">Drag & drop, or paste a screenshot with <span class="mono">Ctrl+V</span>. Max 10 MB each.</div>
+    <div class="dz-actions">
+      <button type="button" class="btn sm" data-browse>{{ icon('file') }} Browse files</button>
+    </div>
+  </div>
+  <div class="previews"></div>
+</div>
+{% endmacro %}
+
+{# ---------- Attachments grid ---------- #}
+{% macro file_card(f, show_internal=False) %}
+{% set img = is_image(f.original_name) %}
+<a class="file {{ 'internal' if f.is_internal }}" href="{{ url_for(user.role ~ '_attachment', att_id=f.id) }}" {% if img %}data-lightbox{% else %}target="_blank"{% endif %} title="{{ f.original_name }}">
+  {% if img %}<img src="{{ url_for(user.role ~ '_attachment', att_id=f.id) }}" alt="{{ f.original_name }}" loading="lazy">
+  {% else %}<div class="ph">{{ f.original_name.rsplit('.',1)[-1] }}</div>{% endif %}
+  <div class="meta">
+    <div class="fn">{{ f.original_name }}</div>
+    <div class="fs">{{ (((f.size or 0) / 1024)|round|int ~ ' KB') if (f.size or 0) >= 1024 else ((f.size or 0) ~ ' B') }} · {{ f.uploader or 'System' }}{% if show_internal and f.is_internal %} · internal{% endif %}</div>
+  </div>
+</a>
+{% endmacro %}
+
+{# ---------- Timeline ---------- #}
+{% macro timeline(updates, by_update, viewer) %}
+<div class="timeline">
+{% for u in updates %}
+  {% set system = u.user_id is none or u.kind in ('status','assignment','system') %}
+  <div class="tl-item">
+    {% if u.kind == 'escalation' %}<div class="tl-icon esc">{{ icon('arrow-up') }}</div>
+    {% elif u.kind == 'resolution' %}<div class="tl-icon res">{{ icon('check') }}</div>
+    {% elif u.kind == 'assignment' %}<div class="tl-icon sys">{{ icon('user-check') }}</div>
+    {% elif u.kind == 'created' %}<div class="tl-icon sys">{{ icon('ticket') }}</div>
+    {% elif system %}<div class="tl-icon sys">{{ icon('clock') }}</div>
+    {% else %}<div class="tl-icon">{{ initials(u.author) }}</div>{% endif %}
+    <div>
+      <div class="tl-head">
+        <span class="who">{% if u.author %}{{ u.author }}{% else %}System{% endif %}</span>
+        {% if u.author_role and u.author_role != 'customer' %}<span class="tag">{{ 'Support team' if viewer == 'customer' else u.author_role|capitalize }}</span>{% endif %}
+        {% if u.is_internal %}<span class="internal-tag">Internal</span>{% endif %}
+        <span class="when">{{ fmt(u.created_at) }}</span>
+      </div>
+      {% if u.kind in ('comment','note') %}
+        <div class="tl-bubble {{ 'internal' if u.is_internal }}"><div class="tl-body" style="margin:0">{{ u.message }}</div></div>
+      {% elif u.kind == 'resolution' %}
+        <div class="tl-bubble resolution"><div class="tl-body" style="margin:0">{{ u.message }}</div></div>
+      {% else %}
+        <div class="tl-sys">{{ u.message }}</div>
+      {% endif %}
+      {% if by_update.get(u.id) %}
+        <div class="files mt-8">{% for f in by_update[u.id] %}{{ file_card(f, viewer != 'customer') }}{% endfor %}</div>
+      {% endif %}
+    </div>
+  </div>
+{% endfor %}
+</div>
+{% endmacro %}
+
+{# ---------- Status stepper ---------- #}
+{% macro stepper(status) %}
+{% set flow = ['Open','Assigned','In Progress','Resolved','Closed'] %}
+{% set cur = {'On Hold': 'In Progress', 'Reopened': 'In Progress'}.get(status, status) %}
+{% set idx = flow.index(cur) %}
+<div class="stepper">
+  {% for s in flow %}
+  <div class="step {{ 'done' if loop.index0 < idx or (status=='Closed' and loop.last) else 'current' if loop.index0 == idx }}">
+    <div class="dotc">{{ icon('check') }}</div>
+    <div class="lbl">{{ status if (loop.index0 == idx and status in ('On Hold','Reopened')) else s }}</div>
+  </div>
+  {% endfor %}
+</div>
+{% endmacro %}
+
+{# ---------- Ticket header (shared) ---------- #}
+{% macro ticket_header(t, show_esc=False) %}
+<div class="t-head">
+  <div class="row between wrap">
+    <span class="no">{{ t.ticket_no }} <button type="button" class="copy" data-copy="{{ t.ticket_no }}" title="Copy ticket ID">{{ icon('copy') }}</button></span>
+    <div class="row">{% if show_esc and t.escalation_level %}<span class="esc">Escalation L{{ t.escalation_level }}</span>{% endif %}{{ status_badge(t.status) }}</div>
+  </div>
+  <h1>{{ t.title }}</h1>
+  <div class="row wrap small ink2" style="gap:14px">
+    {{ prio(t.priority) }}<span class="tag">{{ t.category }}</span>
+    <span>Raised {{ fmt(t.created_at) }}</span>
+    {{ sla_chip(t) }}
+  </div>
+</div>
+{% endmacro %}
+
+{% macro issue_details(t) %}
+<div class="stack">
+  <div><div class="section-t">Description</div><div class="pre">{{ t.description }}</div></div>
+  {% if t.error_message %}<div><div class="section-t">Error message</div><div class="kv-block code pre">{{ t.error_message }}</div></div>{% endif %}
+  {% if t.steps %}<div><div class="section-t">Steps to reproduce</div><div class="kv-block pre">{{ t.steps }}</div></div>{% endif %}
+  {% if t.environment %}<div><div class="section-t">Device / browser / app version</div><div class="ink2">{{ t.environment }}</div></div>{% endif %}
+  {% if t.resolution %}
+  <div><div class="section-t">Resolution</div>
+    <div class="tl-bubble resolution" style="margin:0"><div class="pre">{{ t.resolution }}</div>
+    {% if t.root_cause %}<div class="small ink2 mt-8"><b>Root cause:</b> {{ t.root_cause }}</div>{% endif %}</div>
+  </div>
+  {% endif %}
+</div>
+{% endmacro %}

@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon, initials %}
+{% block title %}Team{% endblock %}
+{% block crumb %}Admin · Team & departments{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Team & departments</h1><p>Employees, their departments and current workload.</p></div></div>
+<div class="split">
+  <div class="card">
+    <div class="table-wrap"><table class="t">
+      <thead><tr><th>Employee</th><th>Department</th><th>Designation</th><th>Active tickets</th><th>Resolved</th></tr></thead>
+      <tbody>
+      {% for e in team %}
+        <tr style="cursor:default">
+          <td><div class="row"><div class="avatar">{{ initials(e.name) }}</div><div><div style="font-weight:550">{{ e.name }}</div><div class="small muted">{{ e.email }}</div></div></div></td>
+          <td>{{ e.dept_name or '—' }}</td>
+          <td class="ink2">{{ e.designation or '—' }}</td>
+          <td><b>{{ e.load }}</b></td>
+          <td>{{ e.solved }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+  </div>
+  <div class="card">
+    <div class="card-h"><h2>Add employee</h2></div>
+    <form method="post" class="card-b">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <div class="field"><label class="l req">Name</label><input type="text" name="name" required></div>
+      <div class="field"><label class="l req">Email</label><input type="email" name="email" required></div>
+      <div class="field"><label class="l req">Department</label>
+        <select name="department_id" id="dept-select" required>
+          <option value="">Select…</option>
+          {% for d in depts %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}
+          <option value="__new__">+ Add new department…</option>
+        </select></div>
+      <div class="field" id="new-dept-field" style="display:none">
+        <label class="l req">New department name</label>
+        <input type="text" name="new_department_name" id="new-dept-name" placeholder="e.g. Network Operations">
+      </div>
+      <script>
+        (function () {
+          const sel = document.getElementById("dept-select");
+          const field = document.getElementById("new-dept-field");
+          const input = document.getElementById("new-dept-name");
+          sel.addEventListener("change", () => {
+            const isNew = sel.value === "__new__";
+            field.style.display = isNew ? "" : "none";
+            input.required = isNew;
+          });
+        })();
+      </script>
+      <div class="field"><label class="l">Designation</label><input type="text" name="designation" placeholder="e.g. L1 Support Engineer"></div>
+      <div class="field"><label class="l req">Temporary password</label><input type="password" name="password" minlength="6" required></div>
+      <button class="btn primary block">{{ icon('plus') }} Add employee</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

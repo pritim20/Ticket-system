@@ -1,0 +1,73 @@
+{% from "macros.html" import icon, initials %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}HelpDesk Pro{% endblock %} · HelpDesk Pro</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+{% block body %}
+<div class="shell">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">H</div>
+      <div><div class="brand-name">HelpDesk Pro</div>
+        <div class="brand-sub">{{ {'customer':'Customer Portal','admin':'Admin Console','employee':'Employee Workspace'}[user.role] }}</div></div>
+    </div>
+    {% set ep = request.endpoint %}
+    <nav class="nav">
+      {% if user.role == 'customer' %}
+        <a href="{{ url_for('customer_dashboard') }}" class="{{ 'active' if ep=='customer_dashboard' }}">{{ icon('home') }} Dashboard</a>
+        <a href="{{ url_for('customer_new_ticket') }}" class="{{ 'active' if ep=='customer_new_ticket' }}">{{ icon('plus') }} Raise a ticket</a>
+        <a href="{{ url_for('customer_tickets') }}" class="{{ 'active' if ep in ('customer_tickets','customer_ticket') }}">{{ icon('ticket') }} My tickets</a>
+      {% elif user.role == 'admin' %}
+        <a href="{{ url_for('admin_dashboard') }}" class="{{ 'active' if ep=='admin_dashboard' }}">{{ icon('gauge') }} Dashboard</a>
+        <a href="{{ url_for('admin_tickets') }}" class="{{ 'active' if ep in ('admin_tickets','admin_ticket') and not request.args.get('unassigned') }}">{{ icon('ticket') }} All tickets</a>
+        <a href="{{ url_for('admin_tickets', unassigned=1, status='active') }}" class="{{ 'active' if ep=='admin_tickets' and request.args.get('unassigned') }}">{{ icon('inbox') }} Unassigned queue</a>
+        <a href="{{ url_for('admin_sla') }}" class="{{ 'active' if ep=='admin_sla' }}">{{ icon('clock') }} SLA & escalations</a>
+        <a href="{{ url_for('admin_team') }}" class="{{ 'active' if ep=='admin_team' }}">{{ icon('users') }} Team & departments</a>
+      {% else %}
+        <a href="{{ url_for('employee_dashboard') }}" class="{{ 'active' if ep=='employee_dashboard' }}">{{ icon('home') }} Dashboard</a>
+        <a href="{{ url_for('employee_tickets', status='active') }}" class="{{ 'active' if ep in ('employee_tickets','employee_ticket') }}">{{ icon('ticket') }} Assigned to me</a>
+        <a href="{{ url_for('employee_tickets', status='Resolved') }}">{{ icon('check') }} Resolved</a>
+      {% endif %}
+      <a href="{{ url_for(user.role ~ '_notifications') }}" class="{{ 'active' if ep and ep.endswith('_notifications') }}">{{ icon('bell') }} Notifications {% if unread %}<span class="count">{{ unread }}</span>{% endif %}</a>
+    </nav>
+    <div class="sidebar-foot">
+      <div class="me">
+        <div class="avatar">{{ initials(user.name) }}</div>
+        <div style="min-width:0"><div class="me-name">{{ user.name }}</div><div class="me-role">{{ user.designation or user.company or user.role }}</div></div>
+      </div>
+      <form method="post" action="{{ url_for(user.role ~ '_logout') }}">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <button class="btn ghost block" style="justify-content:flex-start">{{ icon('logout') }} Sign out</button>
+      </form>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="crumb">{% block crumb %}{% endblock %}</div>
+      <div class="spacer"></div>
+      {% if user.role == 'customer' %}
+      <form class="track-form" action="{{ url_for('customer_track') }}">
+        <input type="search" name="ticket_no" placeholder="Track ticket ID e.g. TKT-2026-00001" required>
+      </form>
+      <a class="btn accent sm" href="{{ url_for('customer_new_ticket') }}">{{ icon('plus') }} New ticket</a>
+      {% endif %}
+      <a class="bell" href="{{ url_for(user.role ~ '_notifications') }}" title="Notifications">{{ icon('bell') }}{% if unread %}<span class="dot">{{ unread if unread < 100 else '99+' }}</span>{% endif %}</a>
+    </header>
+    <main class="content">
+      {% with msgs = get_flashed_messages(with_categories=true) %}
+        {% if msgs %}<div class="flashes">{% for cat, m in msgs %}<div class="flash {{ cat }}">{{ m }}</div>{% endfor %}</div>{% endif %}
+      {% endwith %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+{% endblock %}
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

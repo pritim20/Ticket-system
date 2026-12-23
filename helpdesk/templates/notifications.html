@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon %}
+{% block title %}Notifications{% endblock %}
+{% block crumb %}Notifications{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Notifications</h1><p>Ticket updates, assignments and escalations.</p></div>
+  {% if unread %}
+  <form method="post" action="{{ url_for(user.role ~ '_notifications_read') }}">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <button class="btn sm">{{ icon('check') }} Mark all as read</button>
+  </form>
+  {% endif %}
+</div>
+<div class="card">
+  {% for n in rows %}
+  <a class="notif {{ 'unread' if not n.is_read }}" href="{{ url_for(user.role ~ '_notification_open', nid=n.id) }}">
+    <span class="ndot"></span>
+    <div style="flex:1;min-width:0">
+      <div class="nmsg">{{ n.message }}</div>
+      <div class="small muted">{% if n.ticket_no %}<span class="mono">{{ n.ticket_no }}</span> · {% endif %}{{ ago(n.created_at) }}</div>
+    </div>
+  </a>
+  {% else %}
+  <div class="empty">{{ icon('bell') }}<div>You're all caught up.</div></div>
+  {% endfor %}
+</div>
+{% endblock %}

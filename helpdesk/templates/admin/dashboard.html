@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon, ticket_table %}
+{% block title %}Admin dashboard{% endblock %}
+{% block crumb %}Admin · Dashboard{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Support overview</h1><p>{{ now.strftime('%A, %d %B %Y') }}</p></div>
+  <a class="btn primary" href="{{ url_for('admin_tickets', unassigned=1, status='active') }}">{{ icon('inbox') }} Triage queue ({{ c.unassigned }})</a>
+</div>
+
+<div class="grid g-6">
+  <a class="card stat" href="{{ url_for('admin_tickets') }}"><div class="label">Total tickets</div><div class="value">{{ c.total }}</div></a>
+  <a class="card stat" href="{{ url_for('admin_tickets', unassigned=1, status='active') }}"><div class="label">Unassigned</div><div class="value">{{ c.unassigned }}</div></a>
+  <a class="card stat" href="{{ url_for('admin_tickets', status='In Progress') }}"><div class="label">In progress</div><div class="value">{{ c.progress + c.assigned }}</div></a>
+  <a class="card stat" href="{{ url_for('admin_tickets', status='Resolved') }}"><div class="label">Resolved / closed</div><div class="value">{{ c.done }}</div></a>
+  <a class="card stat {{ 'alert' if sla.breached }}" href="{{ url_for('admin_tickets', sla='breached') }}"><div class="label">SLA breached</div><div class="value">{{ sla.breached }}</div><div class="hint">{{ sla.risk }} at risk</div></a>
+  <a class="card stat {{ 'alert' if c.escalated }}" href="{{ url_for('admin_sla') }}"><div class="label">Escalated</div><div class="value">{{ c.escalated }}</div></a>
+</div>
+
+{% set mx = (by_dept|map(attribute='c')|max) if by_dept else 0 %}
+{% set mp = (by_priority|map(attribute=1)|max) if by_priority else 0 %}
+{% set ms = (by_status|map(attribute=1)|max) if by_status else 0 %}
+<div class="grid g-4 mt-16">
+  <div class="card">
+    <div class="card-h"><h2>SLA compliance</h2><a class="link small" href="{{ url_for('admin_sla') }}">Details</a></div>
+    <div class="card-b" style="display:flex;flex-direction:column;align-items:center;gap:16px">
+      <div class="ring" style="--p:{{ compliance }}" data-label="{{ compliance }}%"></div>
+      <dl class="dl" style="grid-template-columns:1fr auto;gap:6px 14px;width:100%">
+        <dt>Avg resolution</dt><dd>{{ avg_res }} h</dd>
+        <dt>On track / at risk</dt><dd>{{ sla.ok }} / {{ sla.risk }}</dd>
+        <dt>Customer rating</dt><dd>{{ csat ~ ' / 5' if csat else '—' }}</dd>
+      </dl>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-h"><h2>Tickets by status</h2></div>
+    <div class="card-b bars">
+      {% for s, n in by_status %}
+      <a class="bar-row" href="{{ url_for('admin_tickets', status=s) }}" title="{{ s }}: {{ n }}" style="grid-template-columns:84px 1fr 24px">
+        <span class="name">{{ s }}</span>
+        <span class="bar-track"><span class="bar-fill" style="display:block;width:{{ (n / ms * 100) if ms else 0 }}%"></span></span>
+        <span class="num">{{ n }}</span>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-h"><h2>Active by department</h2></div>
+    <div class="card-b bars">
+      {% for d in by_dept %}
+      <a class="bar-row" href="{{ url_for('admin_tickets', status='active') }}" title="{{ d.name }}: {{ d.c }} active" style="grid-template-columns:110px 1fr 24px">
+        <span class="name">{{ d.name }}</span>
+        <span class="bar-track"><span class="bar-fill" style="display:block;width:{{ (d.c / mx * 100) if mx else 0 }}%"></span></span>
+        <span class="num">{{ d.c }}</span>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-h"><h2>Active by priority</h2></div>
+    <div class="card-b bars">
+      {% for p, n in by_priority %}
+      <a class="bar-row" href="{{ url_for('admin_tickets', priority=p, status='active') }}" title="{{ p }}: {{ n }} active · SLA {{ SLA_HOURS[p] }}h" style="grid-template-columns:96px 1fr 24px">
+        <span class="name">{{ p }} <span class="muted small">· {{ SLA_HOURS[p] }}h</span></span>
+        <span class="bar-track"><span class="bar-fill" style="display:block;width:{{ (n / mp * 100) if mp else 0 }}%"></span></span>
+        <span class="num">{{ n }}</span>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<div class="card mt-16">
+  <div class="card-h"><h2>Priority queue</h2><a class="link small" href="{{ url_for('admin_tickets', status='active') }}">All active</a></div>
+  {{ ticket_table(queue, 'admin', show_customer=False, empty='No active tickets. Nice work.') }}
+</div>
+{% endblock %}

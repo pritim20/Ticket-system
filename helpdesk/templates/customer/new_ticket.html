@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon, dropzone %}
+{% block title %}Raise a ticket{% endblock %}
+{% block crumb %}Customer · Raise a ticket{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Raise a ticket</h1><p>Tell us what went wrong. You'll get a ticket ID to track it.</p></div>
+</div>
+<form method="post" enctype="multipart/form-data" class="split">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  <div class="card">
+    <div class="card-h"><h2>Issue details</h2></div>
+    <div class="card-b">
+      <div class="field"><label class="l req" for="title">Subject</label>
+        <input id="title" type="text" name="title" maxlength="140" value="{{ form.title }}" placeholder="e.g. Payment failed but amount was debited" required></div>
+      <div class="grid g-2" style="gap:14px">
+        <div class="field"><label class="l req" for="category">Category</label>
+          <select id="category" name="category" required>
+            <option value="">Select a category…</option>
+            {% for c in CATEGORIES %}<option {{ 'selected' if form.category==c }}>{{ c }}</option>{% endfor %}
+          </select></div>
+        <div class="field"><label class="l req" for="priority">Priority</label>
+          <select id="priority" name="priority" required>
+            {% for p in PRIORITIES %}<option value="{{ p }}" {{ 'selected' if (form.priority or 'Medium')==p }}>{{ p }} — resolve within {{ SLA_HOURS[p] }}h</option>{% endfor %}
+          </select></div>
+      </div>
+      <div class="field"><label class="l req" for="description">Describe the problem</label>
+        <textarea id="description" name="description" rows="5" placeholder="What happened? What did you expect to happen?" required>{{ form.description }}</textarea></div>
+      <div class="field"><label class="l" for="error_message">Error message (if any)</label>
+        <textarea id="error_message" name="error_message" rows="2" class="mono" placeholder="Paste the exact error text or code shown on screen">{{ form.error_message }}</textarea></div>
+      <div class="field"><label class="l" for="steps">Steps to reproduce</label>
+        <textarea id="steps" name="steps" rows="3" placeholder="1. Open the app&#10;2. Go to Payments&#10;3. Click Pay now…">{{ form.steps }}</textarea></div>
+      <div class="field" style="margin:0"><label class="l" for="environment">Device / browser / app version</label>
+        <input id="environment" type="text" name="environment" value="{{ form.environment }}" placeholder="e.g. Chrome 131 on Windows 11, App v4.2.1"></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card">
+      <div class="card-h"><h2>Screenshots & evidence</h2></div>
+      <div class="card-b">{{ dropzone('Add screenshots of the error') }}</div>
+    </div>
+    <div class="card">
+      <div class="card-b">
+        <div class="section-t">What happens next</div>
+        <ol class="small ink2" style="margin:0;padding-left:18px;line-height:1.9">
+          <li>You get a ticket ID instantly</li>
+          <li>Our team reviews it and assigns an expert</li>
+          <li>You're notified of every update</li>
+          <li>Confirm the fix, or reopen if needed</li>
+        </ol>
+        <button class="btn accent block mt-16" style="height:40px">{{ icon('ticket') }} Submit ticket</button>
+      </div>
+    </div>
+  </div>
+</form>
+{% endblock %}
