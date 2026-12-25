@@ -59,7 +59,7 @@
       {% endif %}
       <a class="bell" href="{{ url_for(user.role ~ '_notifications') }}" title="Notifications">{{ icon('bell') }}{% if unread %}<span class="dot">{{ unread if unread < 100 else '99+' }}</span>{% endif %}</a>
     </header>
-    <main class="content">
+    <main class="content"{% if ep and ep.endswith('_dashboard') %} data-live-refresh="20000"{% endif %}>
       {% with msgs = get_flashed_messages(with_categories=true) %}
         {% if msgs %}<div class="flashes">{% for cat, m in msgs %}<div class="flash {{ cat }}">{{ m }}</div>{% endfor %}</div>{% endif %}
       {% endwith %}

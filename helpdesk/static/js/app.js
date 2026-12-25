@@ -131,4 +131,45 @@
   /* ---------- Confirm dangerous actions ---------- */
   document.querySelectorAll("form[data-confirm]").forEach((f) =>
     f.addEventListener("submit", (e) => { if (!confirm(f.dataset.confirm)) e.preventDefault(); }));
+
+  /* ---------- Live dashboard refresh ---------- */
+  const liveMain = document.querySelector("main.content[data-live-refresh]");
+  if (liveMain) {
+    const intervalMs = parseInt(liveMain.dataset.liveRefresh, 10) || 20000;
+    let busy = false;
+    const typingInside = (root) => {
+      const a = document.activeElement;
+      return a && root.contains(a) && (a.tagName === "INPUT" || a.tagName === "TEXTAREA" || a.isContentEditable);
+    };
+    const refresh = async () => {
+      if (busy || document.hidden) return;
+      if (document.querySelector(".lightbox.open, .modal.open")) return;
+      if (typingInside(liveMain)) return;
+      busy = true;
+      try {
+        const res = await fetch(location.href, { headers: { "X-Live-Refresh": "1" }, credentials: "same-origin" });
+        if (res.ok) {
+          const doc = new DOMParser().parseFromString(await res.text(), "text/html");
+          const newMain = doc.querySelector("main.content[data-live-refresh]");
+          if (newMain && !typingInside(liveMain)) {
+            const scrollTop = liveMain.scrollTop;
+            liveMain.innerHTML = newMain.innerHTML;
+            liveMain.scrollTop = scrollTop;
+          }
+          const newNav = doc.querySelector(".nav");
+          const curNav = document.querySelector(".nav");
+          if (newNav && curNav) curNav.innerHTML = newNav.innerHTML;
+          const newBell = doc.querySelector(".bell");
+          const curBell = document.querySelector(".bell");
+          if (newBell && curBell) curBell.innerHTML = newBell.innerHTML;
+        }
+      } catch (_) {
+        /* offline or request failed — try again next interval */
+      } finally {
+        busy = false;
+      }
+    };
+    setInterval(refresh, intervalMs);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+  }
 })();
