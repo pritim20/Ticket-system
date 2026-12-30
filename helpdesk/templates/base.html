@@ -51,7 +51,7 @@
     <header class="topbar">
       <div class="crumb">{% block crumb %}{% endblock %}</div>
       <div class="spacer"></div>
-      {% if user.role == 'customer' %}
+      {% if user.role == 'customer' and ep == 'customer_dashboard' %}
       <form class="track-form" action="{{ url_for('customer_track') }}">
         <input type="search" name="ticket_no" placeholder="Track ticket ID e.g. TKT-2026-00001" required>
       </form>

@@ -46,7 +46,7 @@
 {% macro initials(name) -%}{{ (name or '?').split()|map('first')|join('')|upper|truncate(2, True, '') }}{%- endmacro %}
 
 {# ---------- Ticket table ---------- #}
-{% macro ticket_table(rows, role, show_customer=True, show_assignee=True, empty='No tickets found.') %}
+{% macro ticket_table(rows, role, show_customer=True, show_assignee=True, show_raised=False, empty='No tickets found.') %}
 {% if rows %}
 <div class="table-wrap"><table class="t">
   <thead><tr>
@@ -54,7 +54,9 @@
     {% if show_customer %}<th>Customer</th>{% endif %}
     <th>Priority</th><th>Status</th>
     {% if show_assignee %}<th>Department / Owner</th>{% endif %}
-    <th>SLA</th><th>Updated</th>
+    <th>SLA</th>
+    {% if show_raised %}<th>Raised on</th>{% endif %}
+    <th>Updated</th>
   </tr></thead>
   <tbody>
   {% for t in rows %}
@@ -67,6 +69,7 @@
       <td>{{ status_badge(t.status) }}</td>
       {% if show_assignee %}<td class="small"><div>{{ t.dept_name or '—' }}</div><div class="muted">{{ t.assignee_name or 'Unassigned' }}</div></td>{% endif %}
       <td>{{ sla_chip(t) }}</td>
+      {% if show_raised %}<td class="small muted nowrap">{{ fmt(t.created_at, short=True) }}</td>{% endif %}
       <td class="small muted nowrap">{{ ago(t.updated_at) }}</td>
     </tr>
   {% endfor %}

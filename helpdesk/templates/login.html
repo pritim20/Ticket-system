@@ -33,12 +33,6 @@
         <button class="btn primary block" style="height:40px">Sign in</button>
       </form>
       {% if role == 'customer' %}<p class="small muted mt-16">New here? <a class="link" href="{{ url_for('register') }}">Create a customer account</a></p>{% endif %}
-      <div class="demo">
-        <b>Demo login</b><br>
-        {% if role == 'customer' %}customer@demo.com · cust123
-        {% elif role == 'admin' %}admin@helpdesk.com · admin123
-        {% else %}rahul@helpdesk.com · emp123 <span class="muted">(also priya, amit, sneha, karan, neha)</span>{% endif %}
-      </div>
       <div class="portal-switch">Other portals:
         {% if role != 'customer' %}<a href="{{ url_for('customer_login') }}">Customer</a>{% endif %}
         {% if role != 'admin' %}<a href="{{ url_for('admin_login') }}">Admin</a>{% endif %}

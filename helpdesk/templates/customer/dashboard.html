@@ -5,7 +5,6 @@
 {% block content %}
 <div class="page-head">
   <div><h1>Hello, {{ user.name.split()[0] }}</h1><p>Here's where your support requests stand.</p></div>
-  <a class="btn accent" href="{{ url_for('customer_new_ticket') }}">{{ icon('plus') }} Raise a ticket</a>
 </div>
 
 <div class="grid g-4">
@@ -18,7 +17,7 @@
 <div class="split mt-24">
   <div class="card">
     <div class="card-h"><h2>Recent tickets</h2><a class="link small" href="{{ url_for('customer_tickets') }}">View all</a></div>
-    <div class="card-b tight">{{ ticket_table(recent, 'customer', show_customer=False, empty="You haven't raised any tickets yet.") }}</div>
+    <div class="card-b tight">{{ ticket_table(recent, 'customer', show_customer=False, show_raised=True, empty="You haven't raised any tickets yet.") }}</div>
   </div>
   <div class="stack">
     <div class="card">

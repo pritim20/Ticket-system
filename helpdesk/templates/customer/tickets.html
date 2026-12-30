@@ -19,6 +19,6 @@
     <input type="search" name="q" value="{{ request.args.get('q','') }}" placeholder="Search by ticket ID or subject…">
     <button class="btn sm">Search</button>
   </form>
-  {{ ticket_table(rows, 'customer', show_customer=False, empty='No tickets match.') }}
+  {{ ticket_table(rows, 'customer', show_customer=False, show_raised=True, empty='No tickets match.') }}
 </div>
 {% endblock %}
