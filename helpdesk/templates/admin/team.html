@@ -7,7 +7,7 @@
 <div class="split">
   <div class="card">
     <div class="table-wrap"><table class="t">
-      <thead><tr><th>Employee</th><th>Department</th><th>Designation</th><th>Active tickets</th><th>Resolved</th></tr></thead>
+      <thead><tr><th>Employee</th><th>Department</th><th>Designation</th><th>Active tickets</th><th>Resolved</th><th></th></tr></thead>
       <tbody>
       {% for e in team %}
         <tr style="cursor:default">
@@ -16,6 +16,16 @@
           <td class="ink2">{{ e.designation or '—' }}</td>
           <td><b>{{ e.load }}</b></td>
           <td>{{ e.solved }}</td>
+          <td>
+            <div class="row" style="gap:6px;justify-content:flex-end">
+              <a class="btn sm" title="Edit" href="{{ url_for('admin_team_edit', eid=e.id) }}">{{ icon('edit') }}</a>
+              <form method="post" action="{{ url_for('admin_team_delete', eid=e.id) }}"
+                    data-confirm="Delete {{ e.name }}? This permanently removes their account and they will no longer be able to log in. This cannot be undone.">
+                <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+                <button class="btn sm danger" title="Delete">{{ icon('trash') }}</button>
+              </form>
+            </div>
+          </td>
         </tr>
       {% endfor %}
       </tbody>
@@ -49,7 +59,6 @@
           });
         })();
       </script>
-      <div class="field"><label class="l">Designation</label><input type="text" name="designation" placeholder="e.g. L1 Support Engineer"></div>
       <div class="field"><label class="l req">Temporary password</label><input type="password" name="password" minlength="6" required></div>
       <button class="btn primary block">{{ icon('plus') }} Add employee</button>
     </form>

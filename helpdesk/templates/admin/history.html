@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon, ticket_header, issue_details, timeline with context %}
+{% block title %}History{% endblock %}
+{% block crumb %}Admin · History{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Ticket history</h1><p>Search by customer name or ticket ID to see the full history of an issue — when it was raised, every update, and how it was solved.</p></div>
+</div>
+<div class="card">
+  <form class="card-b row" method="get">
+    <input type="search" name="q" value="{{ term }}" placeholder="Search customer name or ticket ID, e.g. TKT-2026-00001" autofocus style="flex:1">
+    <button class="btn primary">{{ icon('search') }} Search</button>
+  </form>
+</div>
+
+{% if term and not results %}
+<div class="card mt-16"><div class="empty">{{ icon('inbox') }}<div>No tickets match “{{ term }}”.</div></div></div>
+{% endif %}
+
+{% for r in results %}
+{% set t = r.t %}
+<div class="card mt-16">
+  <div class="card-b">
+    {{ ticket_header(t, show_esc=True) }}
+    <dl class="dl mt-12" style="grid-template-columns:140px 1fr">
+      <dt>Customer</dt><dd>{{ t.customer_name }} ({{ t.customer_email }})</dd>
+      <dt>Raised on</dt><dd>{{ fmt(t.created_at) }}</dd>
+      {% if t.resolved_at %}<dt>Resolved on</dt><dd>{{ fmt(t.resolved_at) }}</dd>{% endif %}
+      {% if t.closed_at %}<dt>Closed on</dt><dd>{{ fmt(t.closed_at) }}</dd>{% endif %}
+      <dt>Department / Owner</dt><dd>{{ t.dept_name or '—' }} / {{ t.assignee_name or 'Unassigned' }}</dd>
+    </dl>
+    <div class="section-t mt-16">Issue</div>
+    {{ issue_details(t) }}
+    <div class="section-t mt-16">Full activity history</div>
+    {{ timeline(r.updates, r.by_update, 'admin') }}
+  </div>
+</div>
+{% endfor %}
+{% endblock %}

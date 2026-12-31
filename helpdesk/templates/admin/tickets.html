@@ -8,7 +8,9 @@
     <p>{{ rows|length }} ticket{{ 's' if rows|length != 1 }} · sorted by urgency and SLA due time</p></div>
 </div>
 <div class="card">
+  {% if not request.args.get('unassigned') %}
   {{ filters(url_for('admin_tickets'), depts, show_unassigned=True) }}
+  {% endif %}
   {{ ticket_table(rows, 'admin') }}
 </div>
 {% endblock %}

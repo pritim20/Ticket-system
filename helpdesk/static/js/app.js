@@ -128,6 +128,33 @@
     dept.addEventListener("change", apply); apply();
   }
 
+  /* ---------- Notifications: select-to-delete ---------- */
+  const notifToggle = document.getElementById("notif-select-toggle");
+  const notifConfirm = document.getElementById("notif-delete-confirm");
+  const notifSelectAllWrap = document.getElementById("notif-select-all-wrap");
+  const notifSelectAll = document.getElementById("notif-select-all");
+  if (notifToggle) {
+    const checks = document.querySelectorAll(".notif-check");
+    notifToggle.addEventListener("click", () => {
+      checks.forEach((c) => (c.style.display = ""));
+      notifToggle.style.display = "none";
+      notifConfirm.style.display = "";
+      notifSelectAllWrap.style.display = "";
+    });
+    notifSelectAll?.addEventListener("change", () => {
+      checks.forEach((c) => (c.checked = notifSelectAll.checked));
+    });
+  }
+
+  /* ---------- History search: clearing the box clears the results ---------- */
+  document.querySelectorAll('form input[type="search"][name="q"]').forEach((input) => {
+    const form = input.closest("form");
+    if (!form) return;
+    const clearIfEmpty = () => { if (input.value.trim() === "") form.submit(); };
+    input.addEventListener("search", clearIfEmpty);
+    input.addEventListener("input", clearIfEmpty);
+  });
+
   /* ---------- Confirm dangerous actions ---------- */
   document.querySelectorAll("form[data-confirm]").forEach((f) =>
     f.addEventListener("submit", (e) => { if (!confirm(f.dataset.confirm)) e.preventDefault(); }));

@@ -69,9 +69,4 @@
     </div>
   </div>
 </div>
-
-<div class="card mt-16">
-  <div class="card-h"><h2>Priority queue</h2><a class="link small" href="{{ url_for('admin_tickets', status='active') }}">All active</a></div>
-  {{ ticket_table(queue, 'admin', show_customer=False, empty='No active tickets. Nice work.') }}
-</div>
 {% endblock %}

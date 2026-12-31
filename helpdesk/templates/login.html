@@ -29,15 +29,15 @@
       <form method="post">
         <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
         <div class="field"><label class="l" for="email">Email</label><input id="email" type="email" name="email" required autofocus></div>
-        <div class="field"><label class="l" for="password">Password</label><input id="password" type="password" name="password" required></div>
+        <div class="field">
+          <label class="l" for="password">Password</label>
+          <input id="password" type="password" name="password" required>
+          {% if role == 'customer' %}<a class="link small" href="{{ url_for('forgot_password') }}" style="display:inline-block;margin-top:6px">Forgot password?</a>{% endif %}
+        </div>
         <button class="btn primary block" style="height:40px">Sign in</button>
       </form>
       {% if role == 'customer' %}<p class="small muted mt-16">New here? <a class="link" href="{{ url_for('register') }}">Create a customer account</a></p>{% endif %}
-      <div class="portal-switch">Other portals:
-        {% if role != 'customer' %}<a href="{{ url_for('customer_login') }}">Customer</a>{% endif %}
-        {% if role != 'admin' %}<a href="{{ url_for('admin_login') }}">Admin</a>{% endif %}
-        {% if role != 'employee' %}<a href="{{ url_for('employee_login') }}">Employee</a>{% endif %}
-      </div>
+      <p class="small muted mt-16"><a class="link" href="{{ url_for('index') }}">← Back to home</a></p>
     </div>
   </div>
 </div>

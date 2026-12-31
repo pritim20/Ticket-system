@@ -86,15 +86,6 @@
     </div>
 
     <div class="card">
-      <div class="card-h"><h2>Status & resolution</h2></div>
-      <form method="post" class="card-b row">
-        <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="action" value="status">
-        <select name="status">{% for s in STATUSES %}<option {{ 'selected' if t.status==s }}>{{ s }}</option>{% endfor %}</select>
-        <button class="btn sm">Update</button>
-      </form>
-    </div>
-
-    <div class="card">
       <div class="card-h"><h2>Customer</h2></div>
       <div class="card-b">
         <dl class="dl">

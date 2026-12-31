@@ -80,6 +80,7 @@ app.config.update(
     SESSION_COOKIE_SAMESITE="Lax",
 )
 os.makedirs(UPLOAD_DIR, exist_ok=True)
+ASSET_VERSION = secrets.token_hex(4)  # cache-bust static JS/CSS on every server restart
 
 
 class PortalSessionInterface(SecureCookieSessionInterface):
@@ -172,6 +173,14 @@ CREATE TABLE IF NOT EXISTS notifications (
     ticket_id INTEGER REFERENCES tickets(id),
     message TEXT NOT NULL,
     is_read INTEGER DEFAULT 0,
+    created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS password_resets (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id),
+    otp_hash TEXT NOT NULL,
+    expires_at TEXT NOT NULL,
+    used INTEGER DEFAULT 0,
     created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_tickets_customer ON tickets(customer_id);
@@ -314,6 +323,16 @@ def fmt(ts: str | None, short=False) -> str:
     if not dt:
         return "—"
     return dt.strftime("%d %b, %H:%M") if short else dt.strftime("%d %b %Y, %I:%M %p")
+
+
+def fmt_date(ts: str | None) -> str:
+    dt = parse(ts)
+    return dt.strftime("%d %b %Y") if dt else "—"
+
+
+def fmt_time(ts: str | None) -> str:
+    dt = parse(ts)
+    return dt.strftime("%I:%M %p") if dt else "—"
 
 
 def ago(ts: str | None) -> str:
@@ -482,7 +501,8 @@ def ticket_bundle(t, include_internal: bool):
 # Helpers available in every template (including imported macros)
 app.jinja_env.globals.update(
     csrf_token=csrf_token, PRIORITIES=PRIORITIES, CATEGORIES=CATEGORIES, STATUSES=STATUSES,
-    SLA_HOURS=SLA_HOURS, sla_info=sla_info, fmt=fmt, ago=ago, is_image=is_image,
+    SLA_HOURS=SLA_HOURS, sla_info=sla_info, fmt=fmt, fmt_date=fmt_date, fmt_time=fmt_time,
+    ago=ago, is_image=is_image, ASSET_VERSION=ASSET_VERSION,
 )
 
 TICKET_LIST_SQL = """SELECT t.*, c.name customer_name, d.name dept_name, e.name assignee_name
@@ -502,6 +522,8 @@ def filtered_tickets(base_where: list, base_args: list):
         if request.args["status"] == "active":
             where.append(f"t.status IN ({','.join('?'*len(ACTIVE_STATUSES))})")
             args += ACTIVE_STATUSES
+        elif request.args["status"] == "done":
+            where.append("t.status IN ('Resolved','Closed')")
         else:
             where.append("t.status=?")
             args.append(request.args["status"])
@@ -599,6 +621,52 @@ def register():
     return render_template("register.html")
 
 
+@app.route("/forgot-password", methods=["GET", "POST"])
+def forgot_password():
+    if request.method == "POST":
+        email = request.form.get("email", "").strip().lower()
+        u = q("SELECT * FROM users WHERE email=? AND role='customer'", (email,), one=True)
+        if u:
+            otp = f"{secrets.randbelow(1000000):06d}"
+            ex("INSERT INTO password_resets(user_id,otp_hash,expires_at,created_at) VALUES (?,?,?,?)",
+               (u["id"], generate_password_hash(otp), iso(now() + timedelta(minutes=10)), iso(now())))
+            send_email(u["email"], "[HelpDesk] Your password reset OTP",
+                       f"Your OTP to reset your HelpDesk Pro password is {otp}.\nIt expires in 10 minutes. "
+                       f"If you didn't request this, you can ignore this email.")
+        flash("If that email is registered, an OTP has been sent to it.", "success")
+        return redirect(url_for("reset_password", email=email))
+    return render_template("forgot_password.html")
+
+
+@app.route("/reset-password", methods=["GET", "POST"])
+def reset_password():
+    email = request.args.get("email", "").strip().lower()
+    if request.method == "POST":
+        email = request.form.get("email", "").strip().lower()
+        otp = request.form.get("otp", "").strip()
+        pwd = request.form.get("password", "")
+        confirm = request.form.get("confirm_password", "")
+        u = q("SELECT * FROM users WHERE email=? AND role='customer'", (email,), one=True)
+        if not u:
+            flash("Invalid email or OTP.", "error")
+        elif len(pwd) < 6:
+            flash("Password must be at least 6 characters.", "error")
+        elif pwd != confirm:
+            flash("New password and confirm password do not match.", "error")
+        else:
+            row = q("""SELECT * FROM password_resets WHERE user_id=? AND used=0 AND expires_at>?
+                       ORDER BY id DESC LIMIT 1""", (u["id"], iso(now())), one=True)
+            if not row or not check_password_hash(row["otp_hash"], otp):
+                flash("Invalid or expired OTP.", "error")
+            else:
+                ex("UPDATE password_resets SET used=1 WHERE id=?", (row["id"],))
+                ex("UPDATE users SET password_hash=? WHERE id=?", (generate_password_hash(pwd), u["id"]))
+                flash("Password updated. Please sign in with your new password.", "success")
+                return redirect(url_for("customer_login"))
+        return render_template("reset_password.html", email=email)
+    return render_template("reset_password.html", email=email)
+
+
 @app.route("/customer/logout", methods=["POST"], endpoint="customer_logout")
 @app.route("/admin/logout", methods=["POST"], endpoint="admin_logout")
 @app.route("/employee/logout", methods=["POST"], endpoint="employee_logout")
@@ -656,6 +724,22 @@ def notifications_read():
     return redirect(request.referrer or url_for(f"{user['role']}_notifications"))
 
 
+@app.route("/customer/notifications/delete", methods=["POST"], endpoint="customer_notifications_delete")
+@app.route("/admin/notifications/delete", methods=["POST"], endpoint="admin_notifications_delete")
+@app.route("/employee/notifications/delete", methods=["POST"], endpoint="employee_notifications_delete")
+@role_required("customer", "admin", "employee")
+def notifications_delete():
+    user = current_user()
+    ids = [int(i) for i in request.form.getlist("ids") if i.isdigit()]
+    if ids:
+        ex(f"DELETE FROM notifications WHERE user_id=? AND id IN ({','.join('?'*len(ids))})",
+           (user["id"], *ids))
+        flash(f"Deleted {len(ids)} notification{'s' if len(ids) != 1 else ''}.", "success")
+    else:
+        flash("Select at least one notification to delete.", "error")
+    return redirect(request.referrer or url_for(f"{user['role']}_notifications"))
+
+
 @app.route("/customer/notifications/<int:nid>", endpoint="customer_notification_open")
 @app.route("/admin/notifications/<int:nid>", endpoint="admin_notification_open")
 @app.route("/employee/notifications/<int:nid>", endpoint="employee_notification_open")
@@ -704,11 +788,10 @@ def customer_new_ticket():
         ts = now()
         due = ts + timedelta(hours=SLA_HOURS[priority])
         dept = q("SELECT id FROM departments WHERE name=?", (CATEGORY_DEPT.get(category),), one=True)
-        tid = ex("""INSERT INTO tickets(customer_id,title,category,priority,description,error_message,environment,
-                    steps,status,department_id,created_at,updated_at,due_at)
-                    VALUES (?,?,?,?,?,?,?,?, 'Open', ?,?,?,?)""",
-                 (user["id"], title, category, priority, desc, f.get("error_message", "").strip(),
-                  f.get("environment", "").strip(), f.get("steps", "").strip(),
+        tid = ex("""INSERT INTO tickets(customer_id,title,category,priority,description,
+                    status,department_id,created_at,updated_at,due_at)
+                    VALUES (?,?,?,?,?, 'Open', ?,?,?,?)""",
+                 (user["id"], title, category, priority, desc,
                   dept["id"] if dept else None, iso(ts), iso(ts), iso(due)))
         ticket_no = f"TKT-{ts.year}-{tid:05d}"
         ex("UPDATE tickets SET ticket_no=? WHERE id=?", (ticket_no, tid))
@@ -728,6 +811,20 @@ def customer_new_ticket():
 def customer_tickets():
     rows = filtered_tickets(["t.customer_id=?"], [current_user()["id"]])
     return render_template("customer/tickets.html", rows=rows)
+
+
+@app.route("/customer/history")
+@role_required("customer")
+def customer_history():
+    uid = current_user()["id"]
+    term = request.args.get("q", "").strip()
+    if term:
+        tickets = q(TICKET_LIST_SQL + """ WHERE t.customer_id=? AND (t.ticket_no LIKE ? OR t.title LIKE ?)
+                    ORDER BY t.created_at DESC LIMIT 50""", (uid, f"%{term}%", f"%{term}%"))
+    else:
+        tickets = q(TICKET_LIST_SQL + " WHERE t.customer_id=? ORDER BY t.created_at DESC LIMIT 50", (uid,))
+    results = [{"t": t} for t in tickets]
+    return render_template("customer/history.html", term=term, results=results)
 
 
 @app.route("/customer/track")
@@ -811,10 +908,9 @@ def admin_dashboard():
     by_dept = q(f"""SELECT d.name, COUNT(t.id) c FROM departments d
                     LEFT JOIN tickets t ON t.department_id=d.id AND t.status IN ({','.join('?'*len(ACTIVE_STATUSES))})
                     GROUP BY d.id ORDER BY c DESC""", ACTIVE_STATUSES)
-    queue = filtered_tickets([f"t.status IN ({','.join('?'*len(ACTIVE_STATUSES))})"], list(ACTIVE_STATUSES))[:8]
     ratings = q("SELECT AVG(rating) r FROM tickets WHERE rating IS NOT NULL", one=True)["r"]
     return render_template("admin/dashboard.html", c=c, sla=sla, compliance=compliance, avg_res=avg_res,
-                           by_status=by_status, by_priority=by_priority, by_dept=by_dept, queue=queue,
+                           by_status=by_status, by_priority=by_priority, by_dept=by_dept,
                            csat=round(ratings, 1) if ratings else None)
 
 
@@ -926,6 +1022,20 @@ def admin_sla():
                            per_priority=per_priority, resolved=resolved)
 
 
+@app.route("/admin/history")
+@role_required("admin")
+def admin_history():
+    term = request.args.get("q", "").strip()
+    results = []
+    if term:
+        tickets = q(TICKET_LIST_SQL + " WHERE t.ticket_no LIKE ? OR c.name LIKE ? ORDER BY t.created_at DESC LIMIT 25",
+                    (f"%{term}%", f"%{term}%"))
+        for t in tickets:
+            updates, files, by_update = ticket_bundle(t, include_internal=True)
+            results.append({"t": t, "updates": updates, "by_update": by_update})
+    return render_template("admin/history.html", term=term, results=results)
+
+
 @app.route("/admin/team", methods=["GET", "POST"])
 @role_required("admin")
 def admin_team():
@@ -947,10 +1057,9 @@ def admin_team():
         elif q("SELECT 1 FROM users WHERE email=?", (email,), one=True):
             flash("Email already in use.", "error")
         else:
-            ex("INSERT INTO users(name,email,password_hash,role,department_id,designation,created_at)"
-               " VALUES (?,?,?,?,?,?,?)",
-               (name, email, generate_password_hash(pwd), "employee", dept, f.get("designation", "").strip(),
-                iso(now())))
+            ex("INSERT INTO users(name,email,password_hash,role,department_id,created_at)"
+               " VALUES (?,?,?,?,?,?)",
+               (name, email, generate_password_hash(pwd), "employee", dept, iso(now())))
             flash(f"Employee {name} added.", "success")
         return redirect(url_for("admin_team"))
     team = q(f"""SELECT u.*, d.name dept_name,
@@ -962,6 +1071,47 @@ def admin_team():
                 WHERE u.role='employee' ORDER BY d.name, u.name""", ACTIVE_STATUSES)
     depts = q("SELECT * FROM departments ORDER BY name")
     return render_template("admin/team.html", team=team, depts=depts)
+
+
+@app.route("/admin/team/<int:eid>/edit", methods=["GET", "POST"])
+@role_required("admin")
+def admin_team_edit(eid):
+    emp = q("SELECT * FROM users WHERE id=? AND role='employee'", (eid,), one=True)
+    if not emp:
+        flash("Employee not found.", "error")
+        return redirect(url_for("admin_team"))
+    depts = q("SELECT * FROM departments ORDER BY name")
+    if request.method == "POST":
+        f = request.form
+        name, email = f.get("name", "").strip(), f.get("email", "").strip().lower()
+        dept_raw = f.get("department_id", "")
+        dept = int(dept_raw) if dept_raw.isdigit() else None
+        if not name or "@" not in email or not dept:
+            flash("Name, valid email and department are required.", "error")
+        elif q("SELECT 1 FROM users WHERE email=? AND id!=?", (email, eid), one=True):
+            flash("Email already in use.", "error")
+        else:
+            ex("UPDATE users SET name=?, email=?, department_id=? WHERE id=?",
+               (name, email, dept, eid))
+            flash(f"Employee {name} updated.", "success")
+            return redirect(url_for("admin_team"))
+    return render_template("admin/team_edit.html", emp=emp, depts=depts)
+
+
+@app.route("/admin/team/<int:eid>/delete", methods=["POST"])
+@role_required("admin")
+def admin_team_delete(eid):
+    emp = q("SELECT * FROM users WHERE id=? AND role='employee'", (eid,), one=True)
+    if not emp:
+        flash("Employee not found.", "error")
+        return redirect(url_for("admin_team"))
+    ex("UPDATE tickets SET assigned_to=NULL WHERE assigned_to=?", (eid,))
+    ex("UPDATE ticket_updates SET user_id=NULL WHERE user_id=?", (eid,))
+    ex("UPDATE attachments SET uploaded_by=NULL WHERE uploaded_by=?", (eid,))
+    ex("DELETE FROM notifications WHERE user_id=?", (eid,))
+    ex("DELETE FROM users WHERE id=? AND role='employee'", (eid,))
+    flash(f"Employee {emp['name']} and all their data were deleted.", "success")
+    return redirect(url_for("admin_team"))
 
 
 # --------------------------------------------------------------------------
@@ -1043,6 +1193,19 @@ def employee_ticket(ticket_id):
                 "ORDER BY created_at DESC LIMIT 5", (t["customer_id"], t["id"]))
     return render_template("employee/ticket.html", t=t, updates=updates, files=files, by_update=by_update,
                            history=history)
+
+
+@app.route("/employee/history")
+@role_required("employee")
+def employee_history():
+    uid = current_user()["id"]
+    term = request.args.get("q", "").strip()
+    results = []
+    if term:
+        tickets = q(TICKET_LIST_SQL + """ WHERE t.assigned_to=? AND (t.ticket_no LIKE ? OR c.name LIKE ?)
+                    ORDER BY t.created_at DESC LIMIT 25""", (uid, f"%{term}%", f"%{term}%"))
+        results = [{"t": t} for t in tickets]
+    return render_template("employee/history.html", term=term, results=results)
 
 
 # --------------------------------------------------------------------------

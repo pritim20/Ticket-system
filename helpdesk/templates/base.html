@@ -5,7 +5,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}HelpDesk Pro{% endblock %} · HelpDesk Pro</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v={{ ASSET_VERSION }}">
 </head>
 <body>
 {% block body %}
@@ -22,16 +22,19 @@
         <a href="{{ url_for('customer_dashboard') }}" class="{{ 'active' if ep=='customer_dashboard' }}">{{ icon('home') }} Dashboard</a>
         <a href="{{ url_for('customer_new_ticket') }}" class="{{ 'active' if ep=='customer_new_ticket' }}">{{ icon('plus') }} Raise a ticket</a>
         <a href="{{ url_for('customer_tickets') }}" class="{{ 'active' if ep in ('customer_tickets','customer_ticket') }}">{{ icon('ticket') }} My tickets</a>
+        <a href="{{ url_for('customer_history') }}" class="{{ 'active' if ep=='customer_history' }}">{{ icon('file') }} History</a>
       {% elif user.role == 'admin' %}
         <a href="{{ url_for('admin_dashboard') }}" class="{{ 'active' if ep=='admin_dashboard' }}">{{ icon('gauge') }} Dashboard</a>
         <a href="{{ url_for('admin_tickets') }}" class="{{ 'active' if ep in ('admin_tickets','admin_ticket') and not request.args.get('unassigned') }}">{{ icon('ticket') }} All tickets</a>
         <a href="{{ url_for('admin_tickets', unassigned=1, status='active') }}" class="{{ 'active' if ep=='admin_tickets' and request.args.get('unassigned') }}">{{ icon('inbox') }} Unassigned queue</a>
         <a href="{{ url_for('admin_sla') }}" class="{{ 'active' if ep=='admin_sla' }}">{{ icon('clock') }} SLA & escalations</a>
+        <a href="{{ url_for('admin_history') }}" class="{{ 'active' if ep=='admin_history' }}">{{ icon('file') }} History</a>
         <a href="{{ url_for('admin_team') }}" class="{{ 'active' if ep=='admin_team' }}">{{ icon('users') }} Team & departments</a>
       {% else %}
         <a href="{{ url_for('employee_dashboard') }}" class="{{ 'active' if ep=='employee_dashboard' }}">{{ icon('home') }} Dashboard</a>
-        <a href="{{ url_for('employee_tickets', status='active') }}" class="{{ 'active' if ep in ('employee_tickets','employee_ticket') }}">{{ icon('ticket') }} Assigned to me</a>
-        <a href="{{ url_for('employee_tickets', status='Resolved') }}">{{ icon('check') }} Resolved</a>
+        <a href="{{ url_for('employee_tickets', status='active') }}" class="{{ 'active' if ep in ('employee_tickets','employee_ticket') and request.args.get('status') != 'done' }}">{{ icon('ticket') }} Assigned to me</a>
+        <a href="{{ url_for('employee_tickets', status='done') }}" class="{{ 'active' if ep=='employee_tickets' and request.args.get('status') == 'done' }}">{{ icon('check') }} Resolved</a>
+        <a href="{{ url_for('employee_history') }}" class="{{ 'active' if ep=='employee_history' }}">{{ icon('file') }} History</a>
       {% endif %}
       <a href="{{ url_for(user.role ~ '_notifications') }}" class="{{ 'active' if ep and ep.endswith('_notifications') }}">{{ icon('bell') }} Notifications {% if unread %}<span class="count">{{ unread }}</span>{% endif %}</a>
     </nav>
@@ -68,6 +71,6 @@
   </div>
 </div>
 {% endblock %}
-<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+<script src="{{ url_for('static', filename='js/app.js') }}?v={{ ASSET_VERSION }}"></script>
 </body>
 </html>

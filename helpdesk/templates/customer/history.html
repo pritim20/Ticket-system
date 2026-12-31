@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon %}
+{% block title %}History{% endblock %}
+{% block crumb %}Customer · History{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>My history</h1></div>
+</div>
+<div class="card">
+  <form class="card-b row" method="get">
+    <input type="search" name="q" value="{{ term }}" placeholder="Search by ticket ID or subject…" style="flex:1">
+    <button class="btn primary">{{ icon('search') }} Search</button>
+  </form>
+</div>
+
+{% if not results %}
+<div class="card mt-16"><div class="empty">{{ icon('search') }}<div>{{ 'No tickets match “' ~ term ~ '”.' if term else "You haven't raised any tickets yet." }}</div></div></div>
+{% else %}
+<div class="card mt-16">
+  <div class="table-wrap"><table class="t">
+    <thead><tr><th>Date</th><th>Time</th><th>Ticket ID</th><th>Subject</th></tr></thead>
+    <tbody>
+    {% for r in results %}
+    {% set t = r.t %}
+    <tr data-href="{{ url_for('customer_ticket', ticket_no=t.ticket_no) }}">
+      <td class="nowrap">{{ fmt_date(t.created_at) }}</td>
+      <td class="nowrap">{{ fmt_time(t.created_at) }}</td>
+      <td class="nowrap"><a class="mono" href="{{ url_for('customer_ticket', ticket_no=t.ticket_no) }}">{{ t.ticket_no }}</a></td>
+      <td class="title-cell"><div class="ttl">{{ t.title }}</div><div class="small muted">{{ t.category }}</div></td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endif %}
+{% endblock %}

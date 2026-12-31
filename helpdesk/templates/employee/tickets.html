@@ -1,11 +1,10 @@
 {% extends "base.html" %}
-{% from "macros.html" import ticket_table, filters %}
+{% from "macros.html" import ticket_table %}
 {% block title %}Assigned tickets{% endblock %}
 {% block crumb %}Employee · Assigned tickets{% endblock %}
 {% block content %}
-<div class="page-head"><div><h1>Assigned to me</h1><p>{{ rows|length }} ticket{{ 's' if rows|length != 1 }} · most urgent first</p></div></div>
+<div class="page-head"><div><h1>{{ 'Resolved tickets' if request.args.get('status') == 'done' else 'Assigned to me' }}</h1><p>{{ rows|length }} ticket{{ 's' if rows|length != 1 }} · most urgent first</p></div></div>
 <div class="card">
-  {{ filters(url_for('employee_tickets')) }}
   {{ ticket_table(rows, 'employee', show_assignee=False) }}
 </div>
 {% endblock %}

@@ -4,25 +4,40 @@
 {% block crumb %}Notifications{% endblock %}
 {% block content %}
 <div class="page-head">
-  <div><h1>Notifications</h1><p>Ticket updates, assignments and escalations.</p></div>
-  {% if unread %}
-  <form method="post" action="{{ url_for(user.role ~ '_notifications_read') }}">
-    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-    <button class="btn sm">{{ icon('check') }} Mark all as read</button>
-  </form>
-  {% endif %}
+  <div><h1>Notifications</h1></div>
+  <div class="row" style="gap:8px">
+    {% if unread %}
+    <form method="post" action="{{ url_for(user.role ~ '_notifications_read') }}">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <button class="btn sm">{{ icon('check') }} Mark all as read</button>
+    </form>
+    {% endif %}
+    {% if rows %}
+    <label class="check" id="notif-select-all-wrap" style="display:none">
+      <input type="checkbox" id="notif-select-all"> Select all
+    </label>
+    <button class="btn sm" type="button" id="notif-select-toggle" title="Select notifications to delete">{{ icon('trash') }} Delete</button>
+    <button class="btn sm danger" type="submit" form="notif-delete-form" id="notif-delete-confirm" style="display:none" title="Delete selected">{{ icon('trash') }} Delete selected</button>
+    {% endif %}
+  </div>
 </div>
-<div class="card">
-  {% for n in rows %}
-  <a class="notif {{ 'unread' if not n.is_read }}" href="{{ url_for(user.role ~ '_notification_open', nid=n.id) }}">
-    <span class="ndot"></span>
-    <div style="flex:1;min-width:0">
-      <div class="nmsg">{{ n.message }}</div>
-      <div class="small muted">{% if n.ticket_no %}<span class="mono">{{ n.ticket_no }}</span> · {% endif %}{{ ago(n.created_at) }}</div>
+<form method="post" action="{{ url_for(user.role ~ '_notifications_delete') }}" id="notif-delete-form" data-confirm="Delete the selected notification(s)? This cannot be undone.">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  <div class="card">
+    {% for n in rows %}
+    <div class="notif-row" style="display:flex;align-items:center;gap:10px">
+      <input type="checkbox" name="ids" value="{{ n.id }}" class="notif-check" style="flex:none;display:none">
+      <a class="notif {{ 'unread' if not n.is_read }}" href="{{ url_for(user.role ~ '_notification_open', nid=n.id) }}" style="flex:1;min-width:0">
+        <span class="ndot"></span>
+        <div style="flex:1;min-width:0">
+          <div class="nmsg">{{ n.message }}</div>
+          <div class="small muted">{% if n.ticket_no %}<span class="mono">{{ n.ticket_no }}</span> · {% endif %}{{ ago(n.created_at) }}</div>
+        </div>
+      </a>
     </div>
-  </a>
-  {% else %}
-  <div class="empty">{{ icon('bell') }}<div>You're all caught up.</div></div>
-  {% endfor %}
-</div>
+    {% else %}
+    <div class="empty">{{ icon('bell') }}<div>You're all caught up.</div></div>
+    {% endfor %}
+  </div>
+</form>
 {% endblock %}

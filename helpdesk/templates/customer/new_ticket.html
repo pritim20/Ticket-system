@@ -26,19 +26,14 @@
       </div>
       <div class="field"><label class="l req" for="description">Describe the problem</label>
         <textarea id="description" name="description" rows="5" placeholder="What happened? What did you expect to happen?" required>{{ form.description }}</textarea></div>
-      <div class="field"><label class="l" for="error_message">Error message (if any)</label>
-        <textarea id="error_message" name="error_message" rows="2" class="mono" placeholder="Paste the exact error text or code shown on screen">{{ form.error_message }}</textarea></div>
-      <div class="field"><label class="l" for="steps">Steps to reproduce</label>
-        <textarea id="steps" name="steps" rows="3" placeholder="1. Open the app&#10;2. Go to Payments&#10;3. Click Pay now…">{{ form.steps }}</textarea></div>
-      <div class="field" style="margin:0"><label class="l" for="environment">Device / browser / app version</label>
-        <input id="environment" type="text" name="environment" value="{{ form.environment }}" placeholder="e.g. Chrome 131 on Windows 11, App v4.2.1"></div>
+      <div class="field" style="margin:0">
+        <label class="l">Screenshots & evidence</label>
+        {{ dropzone('Add screenshots of the error') }}
+      </div>
+      <button class="btn accent block mt-16" style="height:40px">{{ icon('ticket') }} Submit ticket</button>
     </div>
   </div>
   <div class="stack">
-    <div class="card">
-      <div class="card-h"><h2>Screenshots & evidence</h2></div>
-      <div class="card-b">{{ dropzone('Add screenshots of the error') }}</div>
-    </div>
     <div class="card">
       <div class="card-b">
         <div class="section-t">What happens next</div>
@@ -48,7 +43,6 @@
           <li>You're notified of every update</li>
           <li>Confirm the fix, or reopen if needed</li>
         </ol>
-        <button class="btn accent block mt-16" style="height:40px">{{ icon('ticket') }} Submit ticket</button>
       </div>
     </div>
   </div>

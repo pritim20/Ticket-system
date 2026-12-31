@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon, status_badge %}
+{% block title %}History{% endblock %}
+{% block crumb %}Employee · History{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Ticket history</h1></div>
+</div>
+<div class="card">
+  <form class="card-b row" method="get">
+    <input type="search" name="q" value="{{ term }}" placeholder="Search customer name or ticket ID, e.g. TKT-2026-00001" autofocus style="flex:1">
+    <button class="btn primary">{{ icon('search') }} Search</button>
+  </form>
+</div>
+
+{% if term and not results %}
+<div class="card mt-16"><div class="empty">{{ icon('inbox') }}<div>No tickets assigned to you match “{{ term }}”.</div></div></div>
+{% elif results %}
+<div class="card mt-16">
+  <div class="table-wrap"><table class="t">
+    <thead><tr><th>Date</th><th>Time</th><th>Customer</th><th>Ticket ID</th><th>Status</th></tr></thead>
+    <tbody>
+    {% for r in results %}
+    {% set t = r.t %}
+    <tr data-href="{{ url_for('employee_ticket', ticket_id=t.id) }}">
+      <td class="nowrap">{{ fmt_date(t.created_at) }}</td>
+      <td class="nowrap">{{ fmt_time(t.created_at) }}</td>
+      <td class="nowrap">{{ t.customer_name }}</td>
+      <td class="nowrap"><a class="mono" href="{{ url_for('employee_ticket', ticket_id=t.id) }}">{{ t.ticket_no }}</a></td>
+      <td>{{ status_badge(t.status) }}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endif %}
+{% endblock %}

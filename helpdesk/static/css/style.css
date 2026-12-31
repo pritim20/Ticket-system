@@ -297,8 +297,10 @@ fieldset { border: 0; padding: 0; margin: 0; }
 .flash.error::before { background: var(--bad); }
 
 /* Notifications */
-.notif { display: flex; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--line-2); align-items: flex-start; }
-.notif:last-child { border-bottom: 0; }
+.notif-row { padding: 0 18px; }
+.notif-row:last-child { padding-bottom: 0; }
+.notif-row:last-child .notif { border-bottom: 0; }
+.notif { display: flex; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--line-2); align-items: flex-start; }
 .notif:hover { background: var(--surface-2); }
 .notif .ndot { width: 8px; height: 8px; border-radius: 50%; background: transparent; margin-top: 7px; flex: none; }
 .notif.unread .ndot { background: var(--accent); }
